@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Pruebas Wisp Messenger</title>
+</head>
+<body>
+
+<h1>Pruebas de Wisp Messenger</h1>
+
+<h2>Resultados</h2>
+
+<div id="resultados"></div>
+
+<script type="module">
+
+    import {
+        obtenerUsuarios,
+        buscarUsuario,
+        cambiarEstadoUsuario
+    } from "./js/users.js";
+
+    import {
+        crearMensaje,
+        obtenerMensajes,
+        buscarMensajes,
+        cambiarEstadoMensaje
+    } from "./js/messages.js";
+
+    import {
+        agregarNotificacion,
+        obtenerNotificaciones,
+        obtenerNoLeidas,
+        marcarComoLeida
+    } from "./js/notifications.js";
+
+    import {
+        configurarServidor,
+        obtenerEstadoConexion,
+        desconectarServidor
+    } from "./js/connection.js";
+
+    import {
+        registrarIntento,
+        obtenerIntentosReconexion,
+        reiniciarIntentos,
+        puedeReconectar
+    } from "./js/reconnection.js";
+
+
+    const resultados = document.getElementById("resultados");
+
+    function probar(nombre, condicion) {
+
+        const elemento = document.createElement("p");
+
+        elemento.textContent =
+            (condicion ? "✅ CORRECTO: " : "❌ ERROR: ")
+            + nombre;
+
+        resultados.appendChild(elemento);
+
+        console.log(nombre, condicion);
+    }
+
+
+    // PRUEBA 1: USUARIOS
+
+    const usuarios = obtenerUsuarios();
+
+    probar(
+        "Consultar usuarios",
+        usuarios.length === 3
+    );
+
+    probar(
+        "Buscar a Angela",
+        buscarUsuario(2)?.nombre === "Angela"
+    );
+
+    probar(
+        "Cambiar estado de Ernesto",
+        cambiarEstadoUsuario(3, "Conectado") &&
+        buscarUsuario(3).estado === "Conectado"
+    );
+
+
+    // PRUEBA 2: MENSAJES
+
+    const mensaje = crearMensaje(
+        1,
+        2,
+        "Hola Angela!",
+        100
+    );
+
+    probar(
+        "Crear mensaje",
+        mensaje !== null
+    );
+
+    probar(
+        "Consultar mensajes",
+        obtenerMensajes().length === 1
+    );
+
+    probar(
+        "Buscar mensajes de conversacion",
+        buscarMensajes(100).length === 1
+    );
+
+    probar(
+        "Cambiar estado del mensaje",
+        cambiarEstadoMensaje(mensaje.id, "Enviado")
+    );
+
+    probar(
+        "Rechazar mensaje vacio",
+        crearMensaje(1, 2, "   ", 100) === null
+    );
+
+
+    // PRUEBA 3: NOTIFICACIONES
+
+    const notificacion = agregarNotificacion(
+        "mensaje",
+        "Angela te ha enviado un mensaje."
+    );
+
+    probar(
+        "Crear notificacion",
+        notificacion !== null
+    );
+
+    probar(
+        "Consultar notificaciones no leidas",
+        obtenerNoLeidas().length === 1
+    );
+
+    probar(
+        "Marcar notificacion como leida",
+        marcarComoLeida(notificacion.id) &&
+        obtenerNoLeidas().length === 0
+    );
+
+
+    // PRUEBA 4: CONEXION
+
+    probar(
+        "Estado inicial desconectado",
+        obtenerEstadoConexion() === "Desconectado"
+    );
+
+    probar(
+        "Rechazar direccion de servidor invalida",
+        configurarServidor("direccion incorrecta") === false
+    );
+
+    desconectarServidor();
+
+
+    // PRUEBA 5: RECONEXION
+
+    reiniciarIntentos();
+
+    probar(
+        "Registrar intento de reconexion",
+        registrarIntento()
+    );
+
+    probar(
+        "Contabilizar intento",
+        obtenerIntentosReconexion() === 1
+    );
+
+    probar(
+        "Permitir reconexion",
+        puedeReconectar()
+    );
+
+
+    console.log("PRUEBAS FINALIZADAS");
+
+</script>
+
+</body>
+</html>
