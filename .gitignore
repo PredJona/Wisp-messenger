@@ -1,0 +1,7 @@
+/target/
+/node_modules/
+/coverage/
+/reports/
+.env
+.env.*
+!.env.example

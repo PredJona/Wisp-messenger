@@ -1,0 +1,153 @@
+name: WISP CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wisp-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  java:
+    name: Java 21
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      compile: ${{ steps.compile.outcome }}
+      verify: ${{ steps.verify.outcome }}
+      tests: ${{ steps.metrics.outputs.tests }}
+      lines: ${{ steps.metrics.outputs.lines }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: pom.xml
+      - name: Validate Maven project and compile
+        id: compile
+        run: mvn -B -ntp compile
+      - name: Run tests and verify quality policies
+        id: verify
+        run: mvn -B -ntp verify
+      - name: Validate Surefire and JaCoCo reports
+        id: metrics
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        run: python3 scripts/ci/metrics.py java
+      - name: Archive Java reports
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-reports
+          path: |
+            target/surefire-reports/TEST-*.xml
+            target/site/jacoco/
+            target/checkstyle-result.xml
+            target/spotbugsXml.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  frontend:
+    name: JavaScript
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      syntax: ${{ steps.syntax.outcome }}
+      lint: ${{ steps.lint.outcome }}
+      vitest: ${{ steps.vitest.outcome }}
+      tests: ${{ steps.metrics.outputs.tests }}
+      lines: ${{ steps.metrics.outputs.lines }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - id: syntax
+        run: npm run check:syntax
+      - id: lint
+        run: npm run lint
+      - id: vitest
+        run: npm test
+      - name: Validate Vitest and coverage reports
+        id: metrics
+        if: ${{ !cancelled() && steps.vitest.outcome != 'skipped' }}
+        run: python3 scripts/ci/metrics.py frontend
+      - name: Archive frontend reports
+        if: ${{ !cancelled() && steps.vitest.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-reports
+          path: |
+            reports/vitest-junit.xml
+            coverage/
+          if-no-files-found: error
+          retention-days: 7
+
+  workflows:
+    name: Workflow quality
+    permissions:
+      contents: read
+    uses: ./.github/workflows/quality.yml
+
+  security:
+    name: Security
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yml
+
+  gate:
+    name: WISP Quality Gate
+    if: ${{ always() }}
+    needs: [java, frontend, workflows, security]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require every check and summarize this run
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        shell: python
+        run: |
+          import json, os
+          jobs = json.loads(os.environ["JOBS"])
+          required = ("java", "frontend", "workflows", "security")
+          passed = all(jobs.get(job, {}).get("result") == "success" for job in required)
+          passed = passed and all(jobs.get(job, {}).get("outputs", {}).get("verified") == "true" for job in ("workflows", "security"))
+          java = jobs.get("java", {}).get("outputs", {})
+          js = jobs.get("frontend", {}).get("outputs", {})
+          for outputs, steps in ((java, ("compile", "verify")), (js, ("syntax", "lint", "vitest"))):
+              passed = passed and all(outputs.get(step) == "success" for step in steps)
+              passed = passed and bool(outputs.get("tests")) and bool(outputs.get("lines"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              print("## WISP Quality Gate", file=summary)
+              print("| Control | Resultado |\n|---|---|", file=summary)
+              for job in required:
+                  print(f"| {job} | {jobs.get(job, {}).get('result', 'missing')} |", file=summary)
+              print(f"| Compilación Java | {java.get('compile') or '—'} |", file=summary)
+              print(f"| Maven verify · Checkstyle · SpotBugs · JaCoCo | {java.get('verify') or '—'} |", file=summary)
+              print(f"| Sintaxis JS · ESLint | {js.get('syntax') or '—'} · {js.get('lint') or '—'} |", file=summary)
+              for label, metrics in (("JUnit", java), ("Vitest", js)):
+                  print(f"| {label} aprobadas/total · cobertura de líneas | {metrics.get('tests') or '—'} · {metrics.get('lines') or '—'} |", file=summary)
+              print(f"\n**Estado final · {'APROBADO' if passed else 'BLOQUEADO'}**", file=summary)
+              url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+              print(f"\n[Reportes de esta ejecución]({url}#artifacts) · java-reports y frontend-reports cuando se generaron.", file=summary)
+          raise SystemExit(0 if passed else 1)
