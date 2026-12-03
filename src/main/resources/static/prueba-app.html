@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba de app.js - Wisp</title>
+</head>
+<body>
+
+<h1>Prueba de integracion Wisp Messenger</h1>
+
+<div id="resultados"></div>
+
+<script type="module">
+
+    import {
+        iniciarSesion,
+        seleccionarContacto,
+        enviarMensajeActual,
+        obtenerConversacionActual,
+        consultarContactos,
+        consultarNotificaciones,
+        obtenerEstadoAplicacion
+    } from "./js/app.js";
+
+    const resultados = document.getElementById("resultados");
+
+    function probar(nombre, condicion) {
+
+        const elemento = document.createElement("p");
+
+        elemento.textContent =
+            (condicion ? "CORRECTO: " : "ERROR: ") + nombre;
+
+        resultados.appendChild(elemento);
+
+        console.log(nombre, condicion);
+    }
+
+
+    // PRUEBA 1: CONSULTAR CONTACTOS
+
+    const contactos = consultarContactos();
+
+    probar(
+        "Consultar contactos desde app.js",
+        contactos.length === 3
+    );
+
+
+    // PRUEBA 2: INICIAR SESION
+
+    probar(
+        "Iniciar sesion de Adriana",
+        iniciarSesion(1)
+    );
+
+
+    // PRUEBA 3: SELECCIONAR CONTACTO
+
+    probar(
+        "Seleccionar a Angela",
+        seleccionarContacto(2)
+    );
+
+
+    // PRUEBA 4: ENVIAR MENSAJE
+
+    const mensaje = enviarMensajeActual(
+        "Hola Angela, estamos probando Wisp!"
+    );
+
+    probar(
+        "Crear mensaje desde app.js",
+        mensaje !== null
+    );
+
+
+    // PRUEBA 5: CONSULTAR CONVERSACION
+
+    const conversacion = obtenerConversacionActual();
+
+    probar(
+        "Consultar conversacion activa",
+        conversacion.length === 1
+    );
+
+
+    // PRUEBA 6: VALIDAR MENSAJE
+
+    probar(
+        "Comprobar contenido del mensaje",
+        conversacion[0]?.contenido ===
+        "Hola Angela, estamos probando Wisp!"
+    );
+
+
+    // PRUEBA 7: CONSULTAR NOTIFICACIONES
+
+    probar(
+        "Consultar notificaciones",
+        consultarNotificaciones().length > 0
+    );
+
+
+    // PRUEBA 8: CONSULTAR ESTADO
+
+    const estado = obtenerEstadoAplicacion();
+
+    probar(
+        "Comprobar usuario actual",
+        estado.usuarioActual?.nombre === "Adriana"
+    );
+
+    probar(
+        "Comprobar destinatario",
+        estado.destinatarioActual?.nombre === "Angela"
+    );
+
+
+    console.log("PRUEBAS DE INTEGRACION FINALIZADAS");
+
+</script>
+
+</body>
+</html>
