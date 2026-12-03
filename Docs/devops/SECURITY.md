@@ -12,6 +12,12 @@ Un PR puede modificar los propios checks. El ruleset vincula el check a la aplic
 
 ## Dependencias y actualizaciones
 
+| Control obligatorio | Alcance y política de bloqueo |
+|---|---|
+| CodeQL | Dos análisis con `security-extended`, uno para Java y otro para JavaScript. Se usa `build-mode: none` para extraer el código fuente. Maven verifica por separado la compilación en Java 21. El control local al runner exige SARIF válido y bloquea hallazgos con `security-severity` de 7,0 o superior. Procesar SARIF en el runner evita solicitar escritura sobre los eventos de seguridad del repositorio. |
+| Gitleaks | Reglas predeterminadas sobre el historial disponible y el commit de fusión de prueba. Cualquier detección o error del escaneo bloquea el job. El valor completo se redacta y la salida privada del escáner permanece en el runner. |
+| Trivy | SBOM CycloneDX resuelto por Maven con dependencias de prueba, más el lockfile de npm con dependencias de desarrollo. Bloquea cualquier vulnerabilidad HIGH o CRITICAL, incluso si aún carece de parche. Un inventario vacío también bloquea. |
+
 GitHub ofrece CodeQL y Dependency Review para repositorios públicos. Se verificaron el grafo de dependencias (SBOM SPDX), las alertas y las actualizaciones de seguridad de Dependabot para WISP. El grafo representa el contenido disponible en la rama predeterminada. Dependabot propone actualizaciones de Maven, npm y acciones de GitHub. Cada PR de actualización pasa por los mismos controles y revisión.
 
 Las referencias `uses:` externas se fijan a commits completos del repositorio oficial. El comentario de cada referencia identifica su versión. Antes de actualizar: resuelve la etiqueta oficial, comprueba el commit resultante y revisa el diff y los permisos. La acción de checkout, las configuraciones de Java/Node y la subida de informes también siguen este criterio.

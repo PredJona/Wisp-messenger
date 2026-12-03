@@ -33,4 +33,16 @@ El resumen del gate indica resultados de compilación, análisis, pruebas aproba
 
 ## Mantener la línea base
 
+| Métrica global | Medición inicial | Mínimo obligatorio |
+|---|---:|---:|
+| JaCoCo, líneas Java | 28/51 (54,90 %) | 54 % |
+| Vitest, líneas | 161/164 (98,17 %) | 98 % |
+| Vitest, sentencias | 162/165 (98,18 %) | 98 % |
+| Vitest, ramas | 64/65 (98,46 %) | 98 % |
+| Vitest, funciones | 45/47 (95,74 %) | 95 % |
+
+JaCoCo mide los siete tipos de producción. Las pruebas ejercitan cinco constructores. Los métodos que todavía contienen TODO forman parte del denominador. En el cliente, las tres líneas pendientes están en `connection.js`: dos callbacks que solo registran eventos de mensaje/error y la salida defensiva de `registrarIntento()` después de comprobar el mismo límite. Se conservan en el informe de cobertura.
+
+SpotBugs aplica su umbral `Default` con esfuerzo `Max`. Su filtro enumera 24 campos de los esqueletos académicos con su clase y su patrón de campo sin uso o sin lectura. Al implementar un método que use uno de ellos, retira su excepción y comprueba la clase con `mvn verify`. Checkstyle revisa fuentes y pruebas con reglas sobre imports, tabuladores, sentencias vacías, llaves y el par `equals`/`hashCode`.
+
 Revisa métodos y ramas sin cubrir con cada funcionalidad que implemente un TODO. Sube los mínimos en el mismo PR que amplíe cobertura de forma estable. Un cambio en el instrumento o en el denominador requiere comparar el informe anterior y el nuevo y obtener revisión humana. Los mocks solo miden el cliente. La cobertura de Java incluye también los esqueletos actuales.
