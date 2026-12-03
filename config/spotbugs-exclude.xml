@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Los 24 campos declarados antes de implementar los métodos TODO se conservan
+     como parte del modelo académico. Retirar cada excepción al usar su campo. -->
+<FindBugsFilter>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.wisp.modelo.ArchivoAdjunto"/>
+        <Field name="~(nombreArchivo|tipoArchivo|tamanioBytes|remitente|destinatario)"/>
+    </Match>
+    <Match>
+        <Bug pattern="UUF_UNUSED_FIELD"/>
+        <Class name="com.wisp.modelo.ArchivoAdjunto"/>
+        <Field name="estadoTransferencia"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.wisp.modelo.Conversacion"/>
+        <Field name="~(idConversacion|participanteUno|participanteDos)"/>
+    </Match>
+    <Match>
+        <Bug pattern="UUF_UNUSED_FIELD"/>
+        <Class name="com.wisp.modelo.Conversacion"/>
+        <Field name="ultimoMensaje"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.wisp.modelo.Mensaje"/>
+        <Field name="~(idMensaje|remitente|destinatario|contenido|fechaHora)"/>
+    </Match>
+    <Match>
+        <Bug pattern="UUF_UNUSED_FIELD"/>
+        <Class name="com.wisp.modelo.Mensaje"/>
+        <Field name="estadoEnvio"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.wisp.modelo.Usuario"/>
+        <Field name="~(idUsuario|nombreUsuario|estadoConexion)"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.wisp.red.ServidorMensajeria"/>
+        <Field name="~(direccionServidor|puerto)"/>
+    </Match>
+    <Match>
+        <Bug pattern="UUF_UNUSED_FIELD"/>
+        <Class name="com.wisp.servicio.SistemaMensajeria"/>
+        <Field name="~(usuarioActual|destinatarioActual|conversacionActiva)"/>
+    </Match>
+</FindBugsFilter>
