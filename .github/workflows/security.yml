@@ -57,8 +57,17 @@ jobs:
             useDefault = true
         run: |
           touch "$RUNNER_TEMP/empty-ignore"
-          "$RUNNER_TEMP/gitleaks" git --no-banner --redact=100 --log-opts='--all --no-textconv HEAD' \
-            --ignore-gitleaks-allow --gitleaks-ignore-path "$RUNNER_TEMP/empty-ignore" .
+          # Gitleaks puede registrar un fallo interno de git y devolver código cero.
+          if ! "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --log-level error --redact=100 \
+            --log-opts='--all --no-textconv HEAD' --ignore-gitleaks-allow \
+            --gitleaks-ignore-path "$RUNNER_TEMP/empty-ignore" . > "$RUNNER_TEMP/secret-scan.log" 2>&1; then
+            echo "::error::Gitleaks detectó un secreto o un error de ejecución. Repite el análisis localmente con redacción."
+            exit 1
+          fi
+          if [[ -s "$RUNNER_TEMP/secret-scan.log" ]]; then
+            echo "::error::Gitleaks registró un error. Revisa localmente la integridad del historial."
+            exit 1
+          fi
 
   dependencies:
     name: Trivy (${{ matrix.ecosystem }})
