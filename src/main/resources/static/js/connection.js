@@ -19,6 +19,12 @@ let direccionServidor = null;
 let reconexionProgramada = false;
 let cierreManual = false;
 let temporizador = null;
+const ignorar = () => {};
+let observadores = { abrir: ignorar, mensaje: ignorar, cerrar: ignorar, error: ignorar };
+
+export function observarConexion(nuevos) {
+    observadores = nuevos;
+}
 
 
 // Configura la direccion del servidor.
@@ -59,7 +65,8 @@ export function conectarServidor() {
 
     try {
 
-        conexion = new WebSocket(direccionServidor);
+        const socket = new WebSocket(direccionServidor);
+        conexion = socket;
 
         conexion.onopen = () => {
 
@@ -68,25 +75,21 @@ export function conectarServidor() {
             reiniciarIntentos();
 
             console.log("Conexion establecida con Wisp.");
+            observadores.abrir();
         };
 
 
         conexion.onmessage = (evento) => {
 
-            console.log(
-                "Mensaje recibido:",
-                evento.data
-            );
+            observadores.mensaje(evento.data);
 
         };
 
 
         conexion.onerror = (error) => {
 
-            console.error(
-                "Error en la conexion:",
-                error
-            );
+            console.error("Error en la conexion:", error);
+            observadores.error(error);
 
         };
 
@@ -98,6 +101,7 @@ export function conectarServidor() {
             conexion = null;
 
             console.log("Conexion cerrada.");
+            observadores.cerrar();
 
             if (!cierreManual) {
                 programarReconexion();
@@ -174,7 +178,7 @@ export function enviarAlServidor(datos) {
         return false;
     }
 
-    conexion.send(JSON.stringify(datos));
+    conexion.send(typeof datos === "string" ? datos : JSON.stringify(datos));
 
     return true;
 }
@@ -199,11 +203,14 @@ export function desconectarServidor() {
     reconexionProgramada = false;
 
     if (conexion) {
-        conexion.close();
+        const socket = conexion;
         conexion = null;
+        socket.close();
     }
 
     estadoConexion = "Desconectado";
 
     console.log("Conexion cerrada manualmente.");
+    observadores.cerrar();
+    reiniciarIntentos();
 }

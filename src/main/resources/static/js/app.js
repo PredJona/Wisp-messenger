@@ -54,6 +54,8 @@ export function iniciarSesion(idUsuario) {
     }
 
     usuarioActual = usuario;
+    destinatarioActual = null;
+    conversacionActiva = null;
 
     agregarNotificacion(
         "sesion",
@@ -86,8 +88,7 @@ export function seleccionarContacto(idUsuario) {
 
     // Generamos un identificador para la conversacion.
     conversacionActiva =
-        Math.min(usuarioActual.id, destinatario.id) * 100000 +
-        Math.max(usuarioActual.id, destinatario.id);
+        idConversacionLocal(usuarioActual.id, destinatario.id);
 
     return true;
 }
@@ -198,4 +199,15 @@ export function enviarDatos(datos) {
  */
 export function cerrarWisp() {
     desconectarServidor();
+}
+
+// Clave sin colisiones; no confundirla con el ID persistido en SQLite.
+export function idConversacionLocal(a, b) {
+    return Math.min(a, b) + ":" + Math.max(a, b);
+}
+
+export function reiniciarSesionLocal() {
+    usuarioActual = null;
+    destinatarioActual = null;
+    conversacionActiva = null;
 }

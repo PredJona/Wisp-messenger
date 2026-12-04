@@ -1,6 +1,9 @@
 package com.wisp.modelo;
 
 import com.wisp.red.ServidorMensajeria;
+import com.wisp.repositorio.ConexionBD;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
 import java.lang.reflect.Field;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class InicializacionTest {
+    @TempDir
+    Path temp;
     private final Usuario emisor = new Usuario(1, "Ana");
     private final Usuario receptor = new Usuario(2, "José");
 
@@ -62,10 +67,10 @@ class InicializacionTest {
     }
 
     @Test
-    void servidorGuardaLaDireccionYElPuertoConfigurados() throws ReflectiveOperationException {
-        ServidorMensajeria servidor = new ServidorMensajeria("localhost", 9000);
-
-        assertEquals("localhost", campo(servidor, "direccionServidor"));
-        assertEquals(9000, campo(servidor, "puerto"));
+    void servidorGuardaLaDireccionYElPuertoConfigurados() throws Exception {
+        ServidorMensajeria servidor = new ServidorMensajeria(9000,
+                new ConexionBD(temp.resolve("servidor.db")), "http://127.0.0.1:8000");
+        assertEquals("127.0.0.1", servidor.getAddress().getHostString());
+        assertEquals(9000, servidor.getAddress().getPort());
     }
 }

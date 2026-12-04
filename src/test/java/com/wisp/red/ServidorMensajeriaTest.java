@@ -16,7 +16,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ServidorMensajeriaTest {
@@ -117,9 +116,7 @@ class ServidorMensajeriaTest {
                     return trama;
                 }
             }
-            String ausente = null;
-            assertNotNull(ausente, "No llegó " + prefijo);
-            throw new AssertionError(prefijo);
+            throw new AssertionError("No llegó " + prefijo);
         }
     }
 }

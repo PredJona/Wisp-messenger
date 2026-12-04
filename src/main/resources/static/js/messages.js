@@ -108,3 +108,18 @@ export function cambiarEstadoMensaje(id, nuevoEstado) {
 
     return true;
 }
+
+// Los ID persistidos son la autoridad en el modo conectado.
+export function sincronizarMensaje(mensaje) {
+    const indice = mensajes.findIndex(item => item.id === mensaje.id);
+    if (indice < 0) {
+        mensajes.push(mensaje);
+    } else {
+        mensajes[indice] = mensaje;
+    }
+}
+
+export function reiniciarMensajes() {
+    mensajes = [];
+    siguienteId = 1;
+}

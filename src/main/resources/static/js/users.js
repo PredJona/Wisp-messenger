@@ -43,3 +43,8 @@ export function cambiarEstadoUsuario(id, nuevoEstado) {
 
     return true;
 }
+
+// El modo conectado sustituye los datos de demostración por el catálogo del servidor.
+export function sincronizarUsuarios(lista) {
+    usuarios = lista.map(usuario => ({ ...usuario }));
+}

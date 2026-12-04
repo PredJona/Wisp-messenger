@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>WISP Messenger</title>
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/ui/main.js"></script>
+</head>
+<body>
+<main id="login" class="login">
+  <section class="welcome-art">
+    <div class="brand"><img src="/assets/logo.svg" alt=""> WISP MESSENGER</div>
+    <h1>Las buenas conversaciones empiezan aquí.</h1>
+    <p>Tu gente, un poco más cerca. Un espacio para conectar de verdad.</p>
+    <div class="preview">¡Hola! Qué gusto verte.</div>
+    <div class="preview reply">Siempre cerca.</div>
+    <small>01 — TU ESPACIO CONECTADO</small>
+  </section>
+  <section class="login-form">
+    <div class="brand"><img src="/assets/logo.svg" alt=""> WISP Messenger</div>
+    <h2>Conecta con tu gente.</h2>
+    <p>Accede a tu sesión de prueba.</p>
+    <form id="connect">
+      <label for="username">ID de usuario</label>
+      <input id="username" type="number" min="1" max="2147483647" step="1" required placeholder="1 o 2">
+      <button id="login-submit">Conectar</button>
+    </form>
+    <button class="text-button" id="advanced">Configuración del servidor ›</button>
+    <p class="notice">Entorno local: identificación por ID, no autenticación. Usa los usuarios impresos en la terminal.</p>
+    <p id="loginError" role="status"></p>
+  </section>
+</main>
+<main id="app" hidden>
+  <aside id="sidebar">
+    <div class="brand"><img src="/assets/logo.svg" alt=""> WISP Messenger</div>
+    <div class="profile"><span class="avatar" id="my-avatar">A</span><div><h2 id="greeting"></h2><p id="status" class="status" role="status"></p></div></div>
+    <label class="sr-only" for="search">Buscar usuarios</label>
+    <input id="search" type="search" placeholder="Buscar conversaciones">
+    <div class="sideheading"><h3>Conversaciones</h3><button id="new-chat" class="secondary">Nueva</button></div>
+    <div id="people" class="people"></div>
+    <nav aria-label="Navegación principal">
+      <button id="nav-chats" class="secondary">Chats</button><button id="nav-notices" class="secondary">Avisos <span id="unread"></span></button>
+      <button id="nav-profile" class="secondary">Perfil</button><button id="nav-settings" class="secondary">Ajustes</button>
+    </nav>
+  </aside>
+  <section id="chat" aria-label="Conversación">
+    <header><button id="back" class="secondary">‹ Chats</button><span id="headerAvatar" class="avatar" hidden></span><div><h2 id="contact">Conversaciones</h2><p id="presence"></p></div><button id="info" class="secondary" hidden>Información</button></header>
+    <p id="network" class="notice" role="status" hidden></p>
+    <div id="messages" aria-live="polite"><div class="empty"><img src="/assets/logo.svg" alt=""><h2>Tu gente, más cerca.</h2><p>Selecciona un contacto o inicia una conversación.</p></div></div>
+    <form id="composer" hidden><label class="sr-only" for="draft">Mensaje</label><input id="draft" maxlength="1000" autocomplete="off" placeholder="Escribe un mensaje…"><button id="send">Enviar</button></form>
+    <p id="sendStatus" role="status"></p>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="dialog-head"><h2 id="modalTitle"></h2><button id="closeModal" class="secondary" aria-label="Cerrar diálogo">Cerrar</button></div>
+  <div id="modalBody"></div>
+</dialog>
+</body>
+</html>
