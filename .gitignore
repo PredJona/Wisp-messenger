@@ -22,3 +22,6 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+# SQLite runtime data (never commit user records)
+/data/
