@@ -106,3 +106,31 @@ it("ignora eventos tardíos de un socket sustituido sin cerrar la sesión nueva"
         vi.unstubAllGlobals();
     }
 });
+
+it("permite cancelar la reconexión desde el observador de cierre", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const { instalarWebSocketSimulado } = await import("./socket-simulado.js");
+    const sockets = instalarWebSocketSimulado();
+    const c = await import("../../src/main/resources/static/js/connection.js");
+    const o = { abrir: vi.fn(), mensaje: vi.fn(), cerrar: vi.fn(() => {
+        if (o.cerrar.mock.calls.length === 1) {
+            c.desconectarServidor();
+        }
+    }), error: vi.fn() };
+    try {
+        c.observarConexion(o);
+        c.configurarServidor("ws://example.invalid");
+        c.conectarServidor();
+        sockets[0].abrir();
+        sockets[0].close();
+        expect(c.obtenerEstadoConexion()).toBe("Desconectado");
+        vi.advanceTimersByTime(30_000);
+        expect(sockets).toHaveLength(1);
+        expect(vi.getTimerCount()).toBe(0);
+    } finally {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    }
+});

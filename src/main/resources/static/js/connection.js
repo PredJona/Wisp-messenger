@@ -7,8 +7,7 @@
 import {
     registrarIntento,
     reiniciarIntentos,
-    obtenerTiempoEspera,
-    puedeReconectar
+    obtenerTiempoEspera
 } from "./reconnection.js";
 
 
@@ -146,16 +145,8 @@ function programarReconexion() {
         return;
     }
 
-    if (!puedeReconectar()) {
-
-        console.log(
-            "Se alcanzo el limite de reconexiones."
-        );
-
-        return;
-    }
-
     if (!registrarIntento()) {
+        console.log("Se alcanzo el limite de reconexiones.");
         return;
     }
 
