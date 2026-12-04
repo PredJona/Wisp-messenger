@@ -24,10 +24,24 @@ public class Usuario {
      * @throws IllegalArgumentException si el identificador o el nombre no son válidos
      */
     public Usuario(int idUsuario, String nombreUsuario) {
+        this(validarIdUsuario(idUsuario), validarNombreUsuario(nombreUsuario), ESTADO_DESCONECTADO);
+    }
+
+    private Usuario(int idUsuario, String nombreUsuario, String estadoInicial) {
+        this.idUsuario = idUsuario;
+        this.nombreUsuario = nombreUsuario;
+        this.estadoConexion = estadoInicial;
+    }
+
+    private static int validarIdUsuario(int idUsuario) {
         if (idUsuario <= 0) {
             throw new IllegalArgumentException(
                     "El identificador del usuario debe ser mayor que cero.");
         }
+        return idUsuario;
+    }
+
+    private static String validarNombreUsuario(String nombreUsuario) {
         if (nombreUsuario == null || nombreUsuario.isBlank()) {
             throw new IllegalArgumentException(
                     "El nombre de usuario no puede estar vacío.");
@@ -38,10 +52,7 @@ public class Usuario {
                     "El nombre de usuario no puede superar los "
                             + LONGITUD_MAXIMA_NOMBRE + " caracteres.");
         }
-
-        this.idUsuario = idUsuario;
-        this.nombreUsuario = nombreLimpio;
-        this.estadoConexion = ESTADO_DESCONECTADO;
+        return nombreLimpio;
     }
 
     /**

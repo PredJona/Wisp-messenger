@@ -1,5 +1,7 @@
 package com.wisp.modelo;
 
+import java.util.Objects;
+
 /**
  * Representa un mensaje especializado que transporta un archivo adjunto entre usuarios.
  */
@@ -20,17 +22,29 @@ public class MensajeArchivo extends Mensaje {
      */
     public MensajeArchivo(int idMensaje, Usuario remitente, Usuario destinatario,
             String contenido, String fechaHora, ArchivoAdjunto archivoAdjunto) {
+        this(validarArchivoAdjunto(remitente, destinatario, archivoAdjunto),
+                idMensaje, remitente, destinatario, contenido, fechaHora);
+    }
+
+    private MensajeArchivo(ArchivoAdjunto archivoAdjunto, int idMensaje,
+            Usuario remitente, Usuario destinatario, String contenido, String fechaHora) {
         super(idMensaje, remitente, destinatario, contenido, fechaHora);
+        this.archivoAdjunto = archivoAdjunto;
+    }
+
+    private static ArchivoAdjunto validarArchivoAdjunto(
+            Usuario remitente, Usuario destinatario, ArchivoAdjunto archivoAdjunto) {
         if (archivoAdjunto == null) {
             throw new IllegalArgumentException(
                     "El archivo adjunto es obligatorio para un mensaje de archivo.");
         }
-        if (!remitente.equals(archivoAdjunto.obtenerRemitente())
-                || !destinatario.equals(archivoAdjunto.obtenerDestinatario())) {
+        if (remitente != null && destinatario != null
+                && (!remitente.equals(archivoAdjunto.obtenerRemitente())
+                        || !destinatario.equals(archivoAdjunto.obtenerDestinatario()))) {
             throw new IllegalArgumentException(
                     "Los participantes del archivo adjunto deben coincidir con los del mensaje.");
         }
-        this.archivoAdjunto = archivoAdjunto;
+        return archivoAdjunto;
     }
 
     @Override
@@ -73,5 +87,22 @@ public class MensajeArchivo extends Mensaje {
      */
     public ArchivoAdjunto obtenerArchivoAdjunto() {
         return archivoAdjunto;
+    }
+
+    @Override
+    public boolean equals(Object otro) {
+        if (this == otro) {
+            return true;
+        }
+        if (!super.equals(otro)) {
+            return false;
+        }
+        MensajeArchivo otroArchivo = (MensajeArchivo) otro;
+        return Objects.equals(archivoAdjunto, otroArchivo.archivoAdjunto);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), archivoAdjunto);
     }
 }

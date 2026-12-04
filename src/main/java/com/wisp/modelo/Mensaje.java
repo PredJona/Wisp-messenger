@@ -38,25 +38,8 @@ public class Mensaje {
      */
     public Mensaje(int idMensaje, Usuario remitente, Usuario destinatario,
             String contenido, String fechaHora) {
-        if (idMensaje <= 0) {
-            throw new IllegalArgumentException(
-                    "El identificador del mensaje debe ser mayor que cero.");
-        }
-        if (remitente == null || destinatario == null) {
-            throw new IllegalArgumentException(
-                    "El remitente y el destinatario son obligatorios.");
-        }
-        if (remitente.equals(destinatario)) {
-            throw new IllegalArgumentException(
-                    "Un usuario no puede enviarse un mensaje a sí mismo.");
-        }
-
-        this.idMensaje = idMensaje;
-        this.remitente = remitente;
-        this.destinatario = destinatario;
-        this.contenido = contenido == null ? "" : contenido.trim();
-        this.fechaHora = normalizarFechaHora(fechaHora);
-        this.estadoEnvio = ESTADO_PENDIENTE;
+        this(validarMensajeUsuario(idMensaje, remitente, destinatario),
+                remitente, destinatario, contenido, fechaHora, ESTADO_PENDIENTE);
     }
 
     /**
@@ -69,6 +52,37 @@ public class Mensaje {
      */
     protected Mensaje(int idMensaje, Usuario destinatario,
             String contenido, String fechaHora) {
+        this(validarMensajeSistema(idMensaje, destinatario),
+                null, destinatario, contenido, fechaHora, ESTADO_ENVIADO);
+    }
+
+    private Mensaje(int idMensaje, Usuario remitente, Usuario destinatario,
+            String contenido, String fechaHora, String estadoInicial) {
+        this.idMensaje = idMensaje;
+        this.remitente = remitente;
+        this.destinatario = destinatario;
+        this.contenido = contenido == null ? "" : contenido.trim();
+        this.fechaHora = normalizarFechaHora(fechaHora);
+        this.estadoEnvio = estadoInicial;
+    }
+
+    private static int validarMensajeUsuario(int idMensaje, Usuario remitente, Usuario destinatario) {
+        if (idMensaje <= 0) {
+            throw new IllegalArgumentException(
+                    "El identificador del mensaje debe ser mayor que cero.");
+        }
+        if (remitente == null || destinatario == null) {
+            throw new IllegalArgumentException(
+                    "El remitente y el destinatario son obligatorios.");
+        }
+        if (remitente.equals(destinatario)) {
+            throw new IllegalArgumentException(
+                    "Un usuario no puede enviarse un mensaje a sí mismo.");
+        }
+        return idMensaje;
+    }
+
+    private static int validarMensajeSistema(int idMensaje, Usuario destinatario) {
         if (idMensaje <= 0) {
             throw new IllegalArgumentException(
                     "El identificador del mensaje debe ser mayor que cero.");
@@ -77,13 +91,7 @@ public class Mensaje {
             throw new IllegalArgumentException(
                     "El destinatario es obligatorio.");
         }
-
-        this.idMensaje = idMensaje;
-        this.remitente = null;
-        this.destinatario = destinatario;
-        this.contenido = contenido == null ? "" : contenido.trim();
-        this.fechaHora = normalizarFechaHora(fechaHora);
-        this.estadoEnvio = ESTADO_ENVIADO;
+        return idMensaje;
     }
 
     /**
@@ -169,7 +177,7 @@ public class Mensaje {
         return estadoEnvio;
     }
 
-    private String normalizarFechaHora(String valorFechaHora) {
+    private static String normalizarFechaHora(String valorFechaHora) {
         if (valorFechaHora == null || valorFechaHora.isBlank()) {
             return LocalDateTime.now().format(FORMATO_FECHA);
         }
@@ -197,9 +205,10 @@ public class Mensaje {
         if (this == otro) {
             return true;
         }
-        if (!(otro instanceof Mensaje mensaje)) {
+        if (otro == null || getClass() != otro.getClass()) {
             return false;
         }
+        Mensaje mensaje = (Mensaje) otro;
         return idMensaje == mensaje.idMensaje;
     }
 

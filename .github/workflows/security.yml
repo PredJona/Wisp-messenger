@@ -1,0 +1,138 @@
+name: WISP security
+
+on:
+  workflow_call:
+    outputs:
+      verified:
+        description: Todos los controles de seguridad se ejecutaron con éxito
+        value: ${{ jobs.security-result.outputs.verified }}
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@e274593ecfcbcdc39c8f034978d84614cebcb71d # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@e274593ecfcbcdc39c8f034978d84614cebcb71d # v4.39.5
+        with:
+          output: ${{ runner.temp }}/codeql-results
+          upload: never
+          upload-database: false
+      - name: Apply CodeQL severity policy
+        run: python3 scripts/ci/check-codeql.py "$RUNNER_TEMP/codeql-results"
+
+  secrets:
+    name: Gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/ci/install-scanner.sh gitleaks
+      - name: Scan commits including the checked-out merge
+        env:
+          GITLEAKS_CONFIG_TOML: |
+            [extend]
+            useDefault = true
+        run: |
+          touch "$RUNNER_TEMP/empty-ignore"
+          # Gitleaks puede registrar un fallo interno de git y devolver código cero.
+          if ! "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --log-level error --redact=100 \
+            --log-opts='--all --no-textconv HEAD' --ignore-gitleaks-allow \
+            --gitleaks-ignore-path "$RUNNER_TEMP/empty-ignore" . > "$RUNNER_TEMP/secret-scan.log" 2>&1; then
+            echo "::error::Gitleaks detectó un secreto o un error de ejecución. Repite el análisis localmente con redacción."
+            exit 1
+          fi
+          if [[ -s "$RUNNER_TEMP/secret-scan.log" ]]; then
+            echo "::error::Gitleaks registró un error. Revisa localmente la integridad del historial."
+            exit 1
+          fi
+
+  dependencies:
+    name: Trivy (${{ matrix.ecosystem }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        ecosystem: [maven, npm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/install-scanner.sh trivy
+      - if: matrix.ecosystem == 'maven'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Resolve Maven dependencies including tests
+        if: matrix.ecosystem == 'maven'
+        run: |
+          mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+            -DincludeTestScope=true -DoutputFormat=json "-DoutputDirectory=$RUNNER_TEMP"
+          jq -e '[.components[] | select(.purl | startswith("pkg:maven/"))] | length > 0' "$RUNNER_TEMP/bom.json" > /dev/null
+      - name: Read the complete npm lockfile
+        if: matrix.ecosystem == 'npm'
+        run: |
+          mkdir "$RUNNER_TEMP/npm-manifests"
+          cp package.json package-lock.json "$RUNNER_TEMP/npm-manifests/"
+      - name: Check dependency inventory and vulnerability policy
+        working-directory: ${{ runner.temp }}
+        env:
+          ECOSYSTEM: ${{ matrix.ecosystem }}
+        run: |
+          case "$ECOSYSTEM" in
+            maven) scan=(sbom bom.json) ;;
+            npm) scan=(fs --include-dev-deps npm-manifests) ;;
+            *) exit 2 ;;
+          esac
+          "$RUNNER_TEMP/trivy" "${scan[@]}" --scanners vuln --format json --list-all-pkgs \
+            --severity HIGH,CRITICAL --output findings.json --timeout 12m
+          jq -e '[.Results[].Packages[]?] | length > 0' findings.json > /dev/null
+          jq -r '.Results[].Vulnerabilities[]? | [.VulnerabilityID,.Severity,.PkgName,.InstalledVersion] | @tsv' findings.json
+          jq -e '[.Results[].Vulnerabilities[]?] | length == 0' findings.json
+
+  security-result:
+    name: Security result
+    needs: [codeql, secrets, dependencies]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      verified: ${{ steps.check.outputs.verified }}
+    steps:
+      - id: check
+        env:
+          CODEQL: ${{ needs.codeql.result }}
+          SECRETS: ${{ needs.secrets.result }}
+          DEPENDENCIES: ${{ needs.dependencies.result }}
+        run: |
+          printf '| Control | Resultado |\n|---|---|\n| CodeQL | %s |\n| Gitleaks | %s |\n| Trivy | %s |\n' \
+            "$CODEQL" "$SECRETS" "$DEPENDENCIES" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$CODEQL" == success && "$SECRETS" == success && "$DEPENDENCIES" == success ]]
+          echo 'verified=true' >> "$GITHUB_OUTPUT"

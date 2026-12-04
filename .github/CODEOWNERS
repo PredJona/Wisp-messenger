@@ -1,0 +1,22 @@
+# Propiedad compartida entre las cuentas con escritura verificadas en GitHub.
+/.github/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/config/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/scripts/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/pom.xml @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/package*.json @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/eslint.config.* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/vitest.config.* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/.gitleaks* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/.trivy* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/trivy* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/.npmrc @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/.mvn/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+Dockerfile* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+.dockerignore @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/infra/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/deploy/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+**/auth/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+**/security/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/src/main/java/com/wisp/red/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/src/main/resources/static/js/app.js @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/src/main/resources/static/js/connection.js @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw

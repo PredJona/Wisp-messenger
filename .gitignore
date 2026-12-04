@@ -1,5 +1,15 @@
 # Maven
-target/
+/target/
+
+# Node / Frontend
+/node_modules/
+/coverage/
+/reports/
+
+# Environment
+.env
+.env.*
+!.env.example
 
 # IntelliJ IDEA
 .idea/

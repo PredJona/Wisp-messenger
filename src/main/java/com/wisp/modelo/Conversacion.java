@@ -26,6 +26,20 @@ public class Conversacion {
      */
     public Conversacion(int idConversacion, Usuario participanteUno,
             Usuario participanteDos) {
+        this(validarConversacion(idConversacion, participanteUno, participanteDos),
+                participanteUno, participanteDos, new ArrayList<>());
+    }
+
+    private Conversacion(int idConversacion, Usuario participanteUno,
+            Usuario participanteDos, List<Mensaje> mensajesIniciales) {
+        this.idConversacion = idConversacion;
+        this.participanteUno = participanteUno;
+        this.participanteDos = participanteDos;
+        this.mensajes = mensajesIniciales;
+    }
+
+    private static int validarConversacion(int idConversacion, Usuario participanteUno,
+            Usuario participanteDos) {
         if (idConversacion <= 0) {
             throw new IllegalArgumentException(
                     "El identificador de la conversación debe ser mayor que cero.");
@@ -38,11 +52,7 @@ public class Conversacion {
             throw new IllegalArgumentException(
                     "Una conversación debe realizarse entre dos usuarios distintos.");
         }
-
-        this.idConversacion = idConversacion;
-        this.participanteUno = participanteUno;
-        this.participanteDos = participanteDos;
-        this.mensajes = new ArrayList<>();
+        return idConversacion;
     }
 
     /**

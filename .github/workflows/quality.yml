@@ -1,0 +1,30 @@
+name: WISP workflow quality
+
+on:
+  workflow_call:
+    outputs:
+      verified:
+        description: actionlint ejecutado con éxito
+        value: ${{ jobs.actionlint.outputs.verified }}
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      verified: ${{ steps.check.outputs.verified }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/install-scanner.sh actionlint
+      - id: check
+        run: |
+          "$RUNNER_TEMP/actionlint"
+          echo 'verified=true' >> "$GITHUB_OUTPUT"
