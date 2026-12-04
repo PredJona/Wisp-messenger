@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WISP Messenger</title>
+<link rel="stylesheet" href="styles.css">
+<script src="script.js" defer>
+</script>
+</head>
+<body>
+<main id="login" class="login">
+<div class="welcome-art"><img src="assets/logo.svg" alt=""><span>WISP Messenger / MENSAJERÍA</span><h2>La distancia no tiene que separar las buenas conversaciones.</h2><p>Mensajes y archivos, en un espacio hecho para conectar.</p><div class="art-bubble">¡Hola! Qué gusto verte.</div><div class="art-bubble reply">Siempre cerca. ✓✓</div><small>01 — Tu espacio conectado</small></div><form id="connect">
+<div class="brand">
+<img class="logo" src="assets/logo.svg" alt=""> WISP Messenger</div>
+<h1>Las buenas charlas<br>empiezan aquí.</h1>
+<p>Tu gente, un poco más cerca.</p>
+<label>Nombre de usuario<input id="username" placeholder="ana.garcia" required maxlength="40">
+</label>
+<label>Dirección del servidor<input id="server" value="chat.conecta.app" required>
+</label>
+<label>Puerto<input id="port" type="number" value="5000" min="1" max="65535" required>
+</label>
+<p class="muted">Prototipo local · conexión simulada</p>
+<button>Conectar →</button>
+<p id="loginError" role="alert">
+</p>
+</form>
+</main>
+<main id="app" hidden>
+<aside>
+<div class="sidebar-content">
+<div class="brand sidebrand"><img class="logo" src="assets/logo.svg" alt=""> WISP Messenger</div><small>TU ESPACIO CONECTADO</small>
+<div class="profile"><img src="assets/ana.jpg" alt="" class="profile-photo"><h1 id="greeting"></h1></div>
+<p id="status" class="pill">
+</p>
+<div class="search-wrap"><span data-icon="search"></span><input id="search" placeholder="Buscar personas" aria-label="Buscar personas"></div>
+<div class="section-heading"><h2 id="listTitle">Personas</h2><span id="count" class="count">3 en línea</span></div><div class="tabs"><button id="allPeople" class="selected">Personas</button><button id="recent">Chats recientes</button></div>
+<div id="people">
+</div>
+</div>
+<nav>
+<button data-action="people">
+<span data-icon="people">
+</span>Personas</button>
+<button data-action="notices">
+<span data-icon="bell">
+</span>Avisos</button>
+<button data-action="files"><span data-icon="clip"></span>Archivos</button><button data-action="logout">
+<span data-icon="exit">
+</span>Salir</button>
+</nav>
+</aside>
+<section id="chat">
+<header>
+<button id="back" aria-label="Volver">←</button>
+<div id="headerAvatar" class="avatar" hidden>
+</div>
+<div id="contact">Selecciona una persona</div><button id="info" class="icon-button" aria-label="Información del contacto" hidden><span data-icon="info"></span></button>
+</header>
+<div id="messages" aria-live="polite">
+<div class="empty welcome-empty"><img src="assets/logo.svg" alt=""><h2>Tu gente, un poco más cerca.</h2><p>Selecciona una persona para comenzar una conversación.</p></div>
+</div>
+<form id="composer" hidden>
+<button type="button" id="attach" aria-label="Adjuntar archivo">
+<span data-icon="clip">
+</span>
+</button>
+<input id="draft" placeholder="Escribe un mensaje..." autocomplete="off" aria-label="Mensaje">
+<button aria-label="Enviar">
+<span data-icon="send">
+</span>
+</button>
+</form>
+</section>
+</main>
+<dialog id="modal">
+<div id="modalBody">
+</div>
+<button id="closeModal" class="secondary">Volver</button>
+</dialog>
+<input type="file" id="file" hidden accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip">
+</body>
+</html>
