@@ -69,7 +69,7 @@ public class MensajeArchivo extends Mensaje {
         String detalleTexto = obtenerContenido().isBlank()
                 ? ""
                 : " - " + obtenerContenido();
-        return String.format("[%s] %s -> %s [ARCHIVO: %s (%s, %.0f B)]%s (%s)",
+        return String.format("[%s] %s -> %s [ARCHIVO: %s (%s, %d B)]%s (%s)",
                 obtenerFechaHora(),
                 obtenerRemitente().obtenerNombreUsuario(),
                 obtenerDestinatario().obtenerNombreUsuario(),

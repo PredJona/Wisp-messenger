@@ -96,4 +96,25 @@ class ConversacionTest {
         assertEquals(0, conversacion.obtenerCantidadMensajes());
         assertNull(conversacion.obtenerUltimoMensaje());
     }
+
+    @Test
+    void rechazaMensajesConIdDuplicadoYReintentoDelMismoMensaje() {
+        Mensaje primero = new Mensaje(10, adriana, angela, "Primer mensaje", "2026-12-03 18:00:00");
+        Mensaje duplicado = new Mensaje(10, angela, adriana, "Duplicado con mismo ID", "2026-12-03 18:01:00");
+        Mensaje segundo = new Mensaje(11, angela, adriana, "Segundo mensaje", "2026-12-03 18:02:00");
+
+        assertTrue(conversacion.registrarUltimoMensaje(primero));
+        assertFalse(conversacion.registrarUltimoMensaje(primero));
+        assertFalse(conversacion.registrarUltimoMensaje(duplicado));
+        assertTrue(conversacion.registrarUltimoMensaje(segundo));
+
+        assertEquals(2, conversacion.obtenerCantidadMensajes());
+        assertEquals("Primer mensaje", conversacion.obtenerMensajes().get(0).obtenerContenido());
+        assertEquals(segundo, conversacion.obtenerUltimoMensaje());
+
+        assertTrue(conversacion.eliminarMensaje(10));
+        assertFalse(conversacion.eliminarMensaje(10));
+        assertEquals(1, conversacion.obtenerCantidadMensajes());
+        assertEquals(segundo, conversacion.obtenerUltimoMensaje());
+    }
 }

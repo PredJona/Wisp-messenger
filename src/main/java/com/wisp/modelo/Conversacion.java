@@ -2,8 +2,10 @@ package com.wisp.modelo;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Representa una conversación entre dos usuarios y administra su historial de mensajes en memoria.
@@ -14,6 +16,7 @@ public class Conversacion {
     private final Usuario participanteUno;
     private final Usuario participanteDos;
     private final List<Mensaje> mensajes;
+    private final Set<Integer> idsMensajes;
     private Mensaje ultimoMensaje;
 
     /**
@@ -27,15 +30,17 @@ public class Conversacion {
     public Conversacion(int idConversacion, Usuario participanteUno,
             Usuario participanteDos) {
         this(validarConversacion(idConversacion, participanteUno, participanteDos),
-                participanteUno, participanteDos, new ArrayList<>());
+                participanteUno, participanteDos, new ArrayList<>(), new HashSet<>());
     }
 
     private Conversacion(int idConversacion, Usuario participanteUno,
-            Usuario participanteDos, List<Mensaje> mensajesIniciales) {
+            Usuario participanteDos, List<Mensaje> mensajesIniciales,
+            Set<Integer> idsMensajesIniciales) {
         this.idConversacion = idConversacion;
         this.participanteUno = participanteUno;
         this.participanteDos = participanteDos;
         this.mensajes = mensajesIniciales;
+        this.idsMensajes = idsMensajesIniciales;
     }
 
     private static int validarConversacion(int idConversacion, Usuario participanteUno,
@@ -56,10 +61,10 @@ public class Conversacion {
     }
 
     /**
-     * Valida y registra un mensaje en el historial en memoria actualizando el último mensaje.
+     * Valida y registra un mensaje único en el historial en memoria actualizando el último mensaje.
      *
      * @param mensaje mensaje a registrar (texto, archivo o sistema)
-     * @return true si el mensaje fue válido y quedó registrado
+     * @return true si el mensaje fue válido, tenía un ID único y quedó registrado
      */
     public boolean registrarUltimoMensaje(Mensaje mensaje) {
         if (mensaje == null || !mensaje.validarContenido()) {
@@ -68,10 +73,15 @@ public class Conversacion {
         if (!perteneceAConversacion(mensaje)) {
             return false;
         }
+        // Se garantiza unicidad por identificador para evitar historial inconsistente o borrados múltiples.
+        if (idsMensajes.contains(mensaje.obtenerIdMensaje())) {
+            return false;
+        }
 
         if (Mensaje.ESTADO_PENDIENTE.equals(mensaje.obtenerEstadoEnvio())) {
             mensaje.cambiarEstadoEnvio(Mensaje.ESTADO_ENVIADO);
         }
+        idsMensajes.add(mensaje.obtenerIdMensaje());
         mensajes.add(mensaje);
         ultimoMensaje = mensaje;
         return true;
@@ -183,11 +193,12 @@ public class Conversacion {
      * @return true si existía y fue eliminado
      */
     public boolean eliminarMensaje(int idMensaje) {
-        boolean eliminado = mensajes.removeIf(m -> m.obtenerIdMensaje() == idMensaje);
-        if (eliminado) {
-            ultimoMensaje = mensajes.isEmpty() ? null : mensajes.get(mensajes.size() - 1);
+        if (!idsMensajes.remove(idMensaje)) {
+            return false;
         }
-        return eliminado;
+        mensajes.removeIf(m -> m.obtenerIdMensaje() == idMensaje);
+        ultimoMensaje = mensajes.isEmpty() ? null : mensajes.get(mensajes.size() - 1);
+        return true;
     }
 
     /**
@@ -198,6 +209,7 @@ public class Conversacion {
     public int limpiarMensajes() {
         int cantidadEliminada = mensajes.size();
         mensajes.clear();
+        idsMensajes.clear();
         ultimoMensaje = null;
         return cantidadEliminada;
     }

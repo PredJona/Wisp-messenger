@@ -50,8 +50,8 @@ class InicializacionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {0.0, 4096.0})
-    void adjuntoConservaSusMetadatosYParticipantes(double tamanio) throws ReflectiveOperationException {
+    @ValueSource(longs = {0L, 4096L})
+    void adjuntoConservaSusMetadatosYParticipantes(long tamanio) throws ReflectiveOperationException {
         ArchivoAdjunto adjunto = new ArchivoAdjunto("envío.txt", "text/plain", tamanio, emisor, receptor);
 
         assertEquals("envío.txt", campo(adjunto, "nombreArchivo"));

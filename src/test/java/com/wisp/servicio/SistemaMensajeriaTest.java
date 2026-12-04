@@ -145,4 +145,81 @@ class SistemaMensajeriaTest {
         assertNull(sistema.obtenerUsuarioActual());
         assertNull(sistema.obtenerConversacionActiva());
     }
+
+    @Test
+    void reutilizaInstanciaRegistradaComoReferenciaPrincipalEnSesionRegistroYConversacion() {
+        sistema.registrarUsuario(adriana);
+        sistema.registrarUsuario(angela);
+        angela.cambiarEstadoConexion(Usuario.ESTADO_CONECTADO);
+
+        Usuario copiaAdriana = new Usuario(1, "Adriana");
+        Usuario copiaAngela = new Usuario(2, "Angela");
+
+        sistema.iniciarSesion(copiaAdriana);
+        sistema.seleccionarDestinatario(copiaAngela);
+        sistema.crearConversacion();
+
+        assertSame(adriana, sistema.buscarUsuarioPorId(1));
+        assertSame(adriana, sistema.obtenerUsuarioActual());
+        assertSame(angela, sistema.obtenerDestinatarioActual());
+        assertSame(adriana, sistema.obtenerConversacionActiva().obtenerParticipanteUno());
+        assertSame(angela, sistema.obtenerConversacionActiva().obtenerParticipanteDos());
+        assertTrue(adriana.estaConectado());
+        assertFalse(copiaAdriana.estaConectado());
+        assertTrue(sistema.enviarMensaje("Mensaje usando referencias registradas"));
+        assertSame(adriana, sistema.obtenerMensajesConversacionActiva().get(0).obtenerRemitente());
+        assertSame(angela, sistema.obtenerMensajesConversacionActiva().get(0).obtenerDestinatario());
+    }
+
+    @Test
+    void rechazaMismoIdConNombreDistintoAlIniciarSesionOSeleccionarDestinatario() {
+        sistema.registrarUsuario(adriana);
+        sistema.registrarUsuario(angela);
+        sistema.iniciarSesion(adriana);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> sistema.iniciarSesion(new Usuario(1, "OtroNombre")));
+        assertThrows(IllegalArgumentException.class,
+                () -> sistema.seleccionarDestinatario(new Usuario(2, "NombreIncorrecto")));
+
+        assertSame(adriana, sistema.obtenerUsuarioActual());
+        assertSame(adriana, sistema.buscarUsuarioPorId(1));
+        assertTrue(adriana.estaConectado());
+    }
+
+    @Test
+    void cicloDeVidaDeSesionesDesconectaAnteriorYAlCerrarNoDejaConectados() {
+        sistema.iniciarSesion(adriana);
+        sistema.seleccionarDestinatario(angela);
+        sistema.crearConversacion();
+        assertTrue(adriana.estaConectado());
+
+        sistema.iniciarSesion(angela);
+
+        assertFalse(adriana.estaConectado());
+        assertEquals(Usuario.ESTADO_DESCONECTADO, adriana.obtenerEstadoConexion());
+        assertTrue(angela.estaConectado());
+        assertSame(angela, sistema.obtenerUsuarioActual());
+        assertNull(sistema.obtenerDestinatarioActual());
+        assertNull(sistema.obtenerConversacionActiva());
+        assertEquals(List.of(angela), sistema.obtenerUsuariosConectados());
+
+        sistema.cerrarSesion();
+
+        assertFalse(angela.estaConectado());
+        assertEquals(Usuario.ESTADO_DESCONECTADO, angela.obtenerEstadoConexion());
+        assertNull(sistema.obtenerUsuarioActual());
+        assertTrue(sistema.obtenerUsuariosConectados().isEmpty());
+    }
+
+    @Test
+    void mantieneSesionActivaSiFallaCambioDeSesionPorUsuarioInvalido() {
+        sistema.iniciarSesion(adriana);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> sistema.iniciarSesion(new Usuario(99, "Adriana")));
+
+        assertSame(adriana, sistema.obtenerUsuarioActual());
+        assertTrue(adriana.estaConectado());
+    }
 }

@@ -122,6 +122,69 @@ class MensajeTest {
     }
 
     @Test
+    void archivoAdjuntoValidaLimitesDeTamanioEnteroEnBytes() {
+        ArchivoAdjunto ceroBytes = new ArchivoAdjunto("vacio.txt", "text/plain", 0L, remitente, destinatario);
+        ArchivoAdjunto negativo = new ArchivoAdjunto("neg.txt", "text/plain", -1L, remitente, destinatario);
+        ArchivoAdjunto minimoValido = new ArchivoAdjunto("min.txt", "text/plain", 1L, remitente, destinatario);
+        ArchivoAdjunto maximoValido = new ArchivoAdjunto(
+                "max.bin", "application/octet-stream", ArchivoAdjunto.TAMANIO_MAXIMO_BYTES, remitente, destinatario);
+        ArchivoAdjunto excedido = new ArchivoAdjunto(
+                "grande.bin", "application/octet-stream", ArchivoAdjunto.TAMANIO_MAXIMO_BYTES + 1L, remitente, destinatario);
+
+        assertFalse(ceroBytes.validarArchivo());
+        assertFalse(negativo.validarArchivo());
+        assertTrue(minimoValido.validarArchivo());
+        assertTrue(maximoValido.validarArchivo());
+        assertFalse(excedido.validarArchivo());
+        assertEquals(1L, minimoValido.obtenerTamanioBytes());
+        assertEquals(ArchivoAdjunto.TAMANIO_MAXIMO_BYTES, maximoValido.obtenerTamanioBytes());
+    }
+
+    @Test
+    void archivoAdjuntoRechazaProgresoNoFinitoOFueraDeRangoSinAlterarEstado() {
+        ArchivoAdjunto archivo = new ArchivoAdjunto(
+                "guia.pdf", "application/pdf", 4096L, remitente, destinatario);
+        archivo.actualizarProgreso(40.0);
+
+        assertThrows(IllegalArgumentException.class, () -> archivo.actualizarProgreso(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> archivo.actualizarProgreso(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> archivo.actualizarProgreso(Double.NEGATIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> archivo.actualizarProgreso(-0.1));
+        assertThrows(IllegalArgumentException.class, () -> archivo.actualizarProgreso(100.1));
+
+        assertEquals(40.0, archivo.obtenerProgresoPorcentaje());
+        assertEquals(ArchivoAdjunto.ESTADO_EN_PROGRESO, archivo.obtenerEstadoTransferencia());
+    }
+
+    @Test
+    void archivoAdjuntoControlaTransicionesDeEstadoYProhibeRetrocesoOModificarCompletado() {
+        ArchivoAdjunto archivo = new ArchivoAdjunto(
+                "guia.pdf", "application/pdf", 4096L, remitente, destinatario);
+
+        archivo.actualizarProgreso(0.0);
+        assertEquals(ArchivoAdjunto.ESTADO_PENDIENTE, archivo.obtenerEstadoTransferencia());
+
+        archivo.actualizarProgreso(50.0);
+        assertEquals(ArchivoAdjunto.ESTADO_EN_PROGRESO, archivo.obtenerEstadoTransferencia());
+
+        assertThrows(IllegalStateException.class, () -> archivo.actualizarProgreso(25.0));
+        assertThrows(IllegalStateException.class, () -> archivo.actualizarProgreso(0.0));
+        assertEquals(50.0, archivo.obtenerProgresoPorcentaje());
+
+        archivo.actualizarProgreso(100.0);
+        assertTrue(archivo.estaCompleto());
+        assertEquals(ArchivoAdjunto.ESTADO_COMPLETADO, archivo.obtenerEstadoTransferencia());
+
+        assertThrows(IllegalStateException.class, () -> archivo.actualizarProgreso());
+        assertThrows(IllegalStateException.class, () -> archivo.actualizarProgreso(100.0));
+        assertThrows(IllegalStateException.class, () -> archivo.actualizarProgreso(50.0));
+
+        ArchivoAdjunto invalido = new ArchivoAdjunto("", "application/pdf", 0L, remitente, destinatario);
+        assertThrows(IllegalStateException.class, () -> invalido.actualizarProgreso(10.0));
+        assertEquals(ArchivoAdjunto.ESTADO_ERROR, invalido.obtenerEstadoTransferencia());
+    }
+
+    @Test
     void mensajeSistemaHeredaDeMensajeYFormateaAvisoPropio() {
         Mensaje aviso = new MensajeSistema(
                 10, destinatario, "Adriana se ha conectado", "2026-12-03 18:15:00");

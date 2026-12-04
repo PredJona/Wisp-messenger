@@ -56,19 +56,24 @@ public class SistemaMensajeria {
     }
 
     /**
-     * Inicia una sesión local para un usuario, registrándolo si aún no existía
-     * y cambiando su estado a Conectado.
+     * Inicia una sesión local para un usuario, reutilizando su instancia registrada si ya existe,
+     * desconectando al usuario activo anterior y marcando al nuevo como Conectado.
      *
      * @param usuario usuario que inicia sesión
-     * @throws IllegalArgumentException si el usuario es nulo o su nombre ya pertenece a otro ID
+     * @throws IllegalArgumentException si el usuario es nulo, su ID tiene otro nombre registrado
+     *                                  o su nombre ya pertenece a otro ID
      */
     public void iniciarSesion(Usuario usuario) {
         if (usuario == null) {
             throw new IllegalArgumentException("El usuario para iniciar sesión es obligatorio.");
         }
-        asegurarUsuarioEnMemoria(usuario);
-        usuario.cambiarEstadoConexion(Usuario.ESTADO_CONECTADO);
-        this.usuarioActual = usuario;
+        Usuario usuarioCanonico = resolverUsuarioRegistrado(usuario);
+        // Al cambiar de sesión activa se desconecta al usuario anterior para mantener coherencia.
+        if (this.usuarioActual != null && !this.usuarioActual.equals(usuarioCanonico)) {
+            this.usuarioActual.cambiarEstadoConexion(Usuario.ESTADO_DESCONECTADO);
+        }
+        usuarioCanonico.cambiarEstadoConexion(Usuario.ESTADO_CONECTADO);
+        this.usuarioActual = usuarioCanonico;
         this.destinatarioActual = null;
         this.conversacionActiva = null;
     }
@@ -86,12 +91,12 @@ public class SistemaMensajeria {
     }
 
     /**
-     * Selecciona un destinatario para la conversación con el usuario actual.
+     * Selecciona un destinatario para la conversación usando su instancia registrada como referencia.
      *
      * @param usuario usuario seleccionado como destinatario
      * @throws IllegalStateException si no hay sesión iniciada
-     * @throws IllegalArgumentException si el destinatario es nulo, coincide con el usuario actual
-     *                                  o usa un nombre ya registrado por otro ID
+     * @throws IllegalArgumentException si el destinatario es nulo, coincide con el usuario actual,
+     *                                  su ID tiene otro nombre registrado o su nombre ya pertenece a otro ID
      */
     public void seleccionarDestinatario(Usuario usuario) {
         if (usuarioActual == null) {
@@ -106,8 +111,8 @@ public class SistemaMensajeria {
                     "El destinatario debe ser diferente al usuario actual.");
         }
 
-        asegurarUsuarioEnMemoria(usuario);
-        this.destinatarioActual = usuario;
+        Usuario destinatarioCanonico = resolverUsuarioRegistrado(usuario);
+        this.destinatarioActual = destinatarioCanonico;
         if (conversacionActiva != null
                 && !conversacionActiva.tieneMismosParticipantes(usuarioActual, destinatarioActual)) {
             this.conversacionActiva = null;
@@ -320,13 +325,24 @@ public class SistemaMensajeria {
         return usuarioActual.estaConectado() && destinatarioActual.estaConectado();
     }
 
-    private void asegurarUsuarioEnMemoria(Usuario usuario) {
-        if (existeNombreEnOtroUsuario(usuario)) {
+    private Usuario resolverUsuarioRegistrado(Usuario candidato) {
+        Usuario existente = usuariosRegistrados.get(candidato.obtenerIdUsuario());
+        if (existente != null) {
+            // Se impide reutilizar un ID registrado con un nombre distinto para evitar identidades duplicadas.
+            if (!existente.obtenerNombreUsuario().equalsIgnoreCase(candidato.obtenerNombreUsuario())) {
+                throw new IllegalArgumentException(
+                        "El identificador " + candidato.obtenerIdUsuario()
+                                + " ya pertenece al usuario '" + existente.obtenerNombreUsuario() + "'.");
+            }
+            return existente;
+        }
+        if (existeNombreEnOtroUsuario(candidato)) {
             throw new IllegalArgumentException(
-                    "El nombre de usuario '" + usuario.obtenerNombreUsuario()
+                    "El nombre de usuario '" + candidato.obtenerNombreUsuario()
                             + "' ya está siendo utilizado por otro usuario.");
         }
-        usuariosRegistrados.putIfAbsent(usuario.obtenerIdUsuario(), usuario);
+        usuariosRegistrados.put(candidato.obtenerIdUsuario(), candidato);
+        return candidato;
     }
 
     private boolean existeNombreEnOtroUsuario(Usuario candidato) {
