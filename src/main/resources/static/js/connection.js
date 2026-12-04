@@ -69,6 +69,9 @@ export function conectarServidor() {
         conexion = socket;
 
         conexion.onopen = () => {
+            if (conexion !== socket) {
+                return;
+            }
 
             estadoConexion = "Conectado";
 
@@ -80,6 +83,9 @@ export function conectarServidor() {
 
 
         conexion.onmessage = (evento) => {
+            if (conexion !== socket) {
+                return;
+            }
 
             observadores.mensaje(evento.data);
 
@@ -87,6 +93,9 @@ export function conectarServidor() {
 
 
         conexion.onerror = (error) => {
+            if (conexion !== socket) {
+                return;
+            }
 
             console.error("Error en la conexion:", error);
             observadores.error(error);
@@ -95,6 +104,9 @@ export function conectarServidor() {
 
 
         conexion.onclose = () => {
+            if (conexion !== socket) {
+                return;
+            }
 
             estadoConexion = "Desconectado";
 

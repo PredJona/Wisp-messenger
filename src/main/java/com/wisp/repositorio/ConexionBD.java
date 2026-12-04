@@ -14,7 +14,11 @@ public final class ConexionBD {
 
     public ConexionBD(Path ruta) throws IOException {
         Path absoluta = ruta.toAbsolutePath().normalize();
-        Files.createDirectories(absoluta.getParent());
+        Path padre = absoluta.getParent();
+        if (padre == null) {
+            throw new IOException("La ruta SQLite debe identificar un archivo, no una raíz.");
+        }
+        Files.createDirectories(padre);
         url = "jdbc:sqlite:" + absoluta;
     }
 

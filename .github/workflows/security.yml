@@ -92,8 +92,19 @@ jobs:
       - name: Resolve Maven dependencies including tests
         if: matrix.ecosystem == 'maven'
         run: |
-          mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
-            -DincludeTestScope=true -DoutputFormat=json "-DoutputDirectory=$RUNNER_TEMP"
+          # Reintentar la resolución ante errores transitorios de Maven Central.
+          # Si no se obtiene un SBOM válido, el control sigue fallando.
+          for intento in 1 2 3; do
+            rm -f "$RUNNER_TEMP/bom.json"
+            if mvn -B -ntp -U org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+              -DincludeTestScope=true -DoutputFormat=json "-DoutputDirectory=$RUNNER_TEMP"; then
+              break
+            fi
+            if [[ "$intento" == 3 ]]; then
+              exit 1
+            fi
+            sleep "$((intento * 15))"
+          done
           jq -e '[.components[] | select(.purl | startswith("pkg:maven/"))] | length > 0' "$RUNNER_TEMP/bom.json" > /dev/null
       - name: Read the complete npm lockfile
         if: matrix.ecosystem == 'npm'

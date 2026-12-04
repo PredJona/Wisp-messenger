@@ -2,6 +2,7 @@ package com.wisp.repositorio;
 
 import com.wisp.modelo.Mensaje;
 import com.wisp.modelo.Usuario;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PersistenciaTest {
     @TempDir
     Path temp;
+
+    @Test
+    void rechazaLaRaizDelSistemaComoArchivoDeBaseDeDatos() {
+        assertThrows(IOException.class, () -> new ConexionBD(temp.toAbsolutePath().getRoot()));
+    }
 
     @Test
     void persisteUsuariosConversacionesYUnicodeEnConexionesIndependientes() throws Exception {

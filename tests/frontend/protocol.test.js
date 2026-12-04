@@ -67,3 +67,42 @@ it("expone eventos de conexión y envío del protocolo de texto", async () => {
     expect(o.cerrar).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
 });
+
+it("ignora eventos tardíos de un socket sustituido sin cerrar la sesión nueva", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const { instalarWebSocketSimulado } = await import("./socket-simulado.js");
+    const sockets = instalarWebSocketSimulado();
+    const c = await import("../../src/main/resources/static/js/connection.js");
+    const o = { abrir: vi.fn(), mensaje: vi.fn(), cerrar: vi.fn(), error: vi.fn() };
+    try {
+        c.observarConexion(o);
+        c.configurarServidor("ws://example.invalid");
+        c.conectarServidor();
+        const antiguo = sockets[0];
+        antiguo.abrir();
+        antiguo.close();
+        expect(o.cerrar).toHaveBeenCalledOnce();
+        vi.advanceTimersByTime(3000);
+        const actual = sockets[1];
+        actual.abrir();
+        antiguo.onopen();
+        antiguo.onmessage({ data: "CONNECTED" });
+        antiguo.onerror(new Error("evento obsoleto"));
+        antiguo.onclose();
+        expect(c.obtenerEstadoConexion()).toBe("Conectado");
+        expect(o.abrir).toHaveBeenCalledTimes(2);
+        expect(o.cerrar).toHaveBeenCalledOnce();
+        expect(o.mensaje).not.toHaveBeenCalled();
+        expect(o.error).not.toHaveBeenCalled();
+        expect(c.enviarAlServidor("LOGIN|2")).toBe(true);
+        expect(actual.send).toHaveBeenCalledOnce();
+        expect(vi.getTimerCount()).toBe(0);
+        c.desconectarServidor();
+        expect(o.cerrar).toHaveBeenCalledTimes(2);
+    } finally {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    }
+});
