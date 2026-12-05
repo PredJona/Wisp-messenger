@@ -138,13 +138,50 @@ class ServidorMensajeriaTest {
         try {
             assertTrue(cliente.connectBlocking(3, TimeUnit.SECONDS));
             cliente.send("LOGIN|" + b64("Persona") + "|" + b64(clave));
-            String token = cliente.esperarTrama(t -> t.startsWith("LOGIN_OK|")).split("\\|")[3];
+            String tokenPrimero = cliente.esperarTrama(t -> t.startsWith("LOGIN_OK|")).split("\\|")[3];
             cliente.esperarTrama(t -> t.startsWith("USERS_LIST|"));
-            new com.wisp.repositorio.SesionDAO().eliminar(token);
+
+            // Reautenticar en el mismo socket revoca el token anterior en SQLite
+            cliente.send("LOGIN|" + b64("Persona") + "|" + b64(clave));
+            String tokenSegundo = cliente.esperarTrama(t -> t.startsWith("LOGIN_OK|")).split("\\|")[3];
+            cliente.esperarTrama(t -> t.startsWith("USERS_LIST|"));
+            assertTrue(new com.wisp.repositorio.SesionDAO().buscar(tokenPrimero).isEmpty());
+
+            new com.wisp.repositorio.SesionDAO().eliminar(tokenSegundo);
             cliente.send("USERS");
             assertTrue(cliente.esperarTrama(t -> t.startsWith("ERROR|")).startsWith("ERROR|SESSION_EXPIRED|"));
         } finally {
             cliente.closeBlocking();
+        }
+    }
+
+    @Test
+    void destinatarioRevocadoNoRecibeMensajesEnSocketAbierto() throws Exception {
+        String clave = new String(generarSecretoDinamico());
+        var usuarios = new UsuarioDAO();
+        var a = usuarios.crearConClave("Emisor", clave.toCharArray());
+        var b = usuarios.crearConClave("Receptor", clave.toCharArray());
+        servidorWs = new ServidorMensajeria("127.0.0.1", buscarPuertoLibre());
+        servidorWs.iniciarServidor();
+        URI uri = URI.create("ws://127.0.0.1:" + servidorWs.obtenerPuertoEscucha());
+        var emisor = new ClientePruebaWs(uri);
+        var receptor = new ClientePruebaWs(uri);
+        try {
+            assertTrue(emisor.connectBlocking(3, TimeUnit.SECONDS));
+            assertTrue(receptor.connectBlocking(3, TimeUnit.SECONDS));
+            emisor.send("LOGIN|" + a.idUsuario() + "|" + b64(clave));
+            emisor.esperarTrama(t -> t.startsWith("LOGIN_OK|"));
+            receptor.send("LOGIN|" + b.idUsuario() + "|" + b64(clave));
+            String token = receptor.esperarTrama(t -> t.startsWith("LOGIN_OK|")).split("\\|")[3];
+            receptor.esperarTrama(t -> t.startsWith("USERS_LIST|"));
+            new com.wisp.repositorio.SesionDAO().eliminar(token);
+            emisor.send("SEND|" + b.idUsuario() + "|" + b64("Privado") + "|revoked-recipient");
+            emisor.esperarTrama(t -> t.startsWith("SENT|"));
+            receptor.esperarTrama(t -> t.startsWith("ERROR|SESSION_EXPIRED|"));
+            assertFalse(receptor.recibidos.stream().anyMatch(t -> t.startsWith("MESSAGE|")));
+        } finally {
+            emisor.closeBlocking();
+            receptor.closeBlocking();
         }
     }
 

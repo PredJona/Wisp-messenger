@@ -54,7 +54,7 @@ public class ServidorMensajeria extends WebSocketServer {
     private final Map<WebSocket, AtomicInteger> fallosAuthPorConexion = new ConcurrentHashMap<>();
     private final CountDownLatch inicioLatch = new CountDownLatch(1);
     private volatile String errorInicio;
-    private String origenPermitido;
+    private volatile String origenPermitido;
 
     public void configurarOrigen(String origen) {
         this.origenPermitido = origen;
@@ -64,8 +64,10 @@ public class ServidorMensajeria extends WebSocketServer {
     public org.java_websocket.handshake.ServerHandshakeBuilder onWebsocketHandshakeReceivedAsServer(
             WebSocket conexion, org.java_websocket.drafts.Draft draft, ClientHandshake peticion)
             throws org.java_websocket.exceptions.InvalidDataException {
-        if (peticion.hasFieldValue("Origin")
-                && !peticion.getFieldValue("Origin").equals(origenPermitido)) {
+        String permitido = this.origenPermitido;
+        if (permitido != null
+                && peticion.hasFieldValue("Origin")
+                && !peticion.getFieldValue("Origin").equals(permitido)) {
             throw new org.java_websocket.exceptions.InvalidDataException(1008, "Origen no permitido.");
         }
         return super.onWebsocketHandshakeReceivedAsServer(conexion, draft, peticion);
@@ -179,6 +181,7 @@ public class ServidorMensajeria extends WebSocketServer {
                         + getAddress() + ": " + errorInicio + ". Comprueba el puerto y el registro.");
             }
         } catch (InterruptedException e) {
+            detenerServidor();
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Inicio WebSocket interrumpido.", e);
         }
@@ -240,8 +243,16 @@ public class ServidorMensajeria extends WebSocketServer {
         if (conexionDest == null || !conexionDest.isOpen()) {
             return;
         }
+        try {
+            if (exigirSesionActiva(conexionDest) == null) {
+                return;
+            }
+        } catch (SQLException e) {
+            System.err.println("No se pudo validar la sesión destinataria: " + e.getMessage());
+            return;
+        }
         String estadoProtocolo = normalizarEstadoProtocolo(mensaje.obtenerEstadoEnvio());
-        conexionDest.send(
+        enviarSeguro(conexionDest,
                 "MESSAGE|"
                         + mensaje.obtenerIdMensaje() + "|"
                         + mensaje.obtenerRemitente().obtenerIdUsuario() + "|"
@@ -254,7 +265,7 @@ public class ServidorMensajeria extends WebSocketServer {
     @Override
     public void onOpen(WebSocket conexion, ClientHandshake handshake) {
         String modo = exigirAutenticacion ? "AUTH_REQUIRED" : "LOCAL_DEV";
-        conexion.send("CONNECTED|" + modo);
+        enviarSeguro(conexion, "CONNECTED|" + modo);
     }
 
     @Override
@@ -401,6 +412,10 @@ public class ServidorMensajeria extends WebSocketServer {
         }
 
         fallosAuthPorConexion.remove(conexion);
+        String tokenAnterior = tokensPorConexion.remove(conexion);
+        if (tokenAnterior != null) {
+            servicio.cerrarSesion(tokenAnterior);
+        }
         vincularSesionActiva(conexion, datos);
         String tokenSesion = servicio.crearSesion(idUsuario);
         tokensPorConexion.put(conexion, tokenSesion);
@@ -421,6 +436,10 @@ public class ServidorMensajeria extends WebSocketServer {
         }
         UsuarioDTO datos = usuarioOpt.get();
         fallosAuthPorConexion.remove(conexion);
+        String tokenAnterior = tokensPorConexion.remove(conexion);
+        if (tokenAnterior != null && !tokenAnterior.equals(token)) {
+            servicio.cerrarSesion(tokenAnterior);
+        }
         vincularSesionActiva(conexion, datos);
         tokensPorConexion.put(conexion, token);
         completarAutenticacionExitosa(conexion, datos, token);
@@ -444,12 +463,12 @@ public class ServidorMensajeria extends WebSocketServer {
                         .map(UsuarioDTO::nombreUsuario)
                         .orElse(null);
             }
-            conexion.send("LOGOUT_OK");
+            enviarSeguro(conexion, "LOGOUT_OK");
             if (eraActiva && nombre != null) {
                 difundirEstadoUsuario(idUsuario, nombre, "Desconectado", conexion);
             }
         } else {
-            conexion.send("LOGOUT_OK");
+            enviarSeguro(conexion, "LOGOUT_OK");
         }
     }
 
@@ -483,7 +502,7 @@ public class ServidorMensajeria extends WebSocketServer {
         if (exigirSesionActiva(conexion) == null) {
             return;
         }
-        conexion.send(construirTramaUsuarios());
+        enviarSeguro(conexion, construirTramaUsuarios());
     }
 
     private void procesarEnvio(WebSocket conexion, String[] partes) throws SQLException {
@@ -604,10 +623,10 @@ public class ServidorMensajeria extends WebSocketServer {
 
         if ("ENVIADO".equals(mensaje.estadoEnvio()) || "PENDIENTE".equals(mensaje.estadoEnvio())) {
             servicio.confirmarEntrega(usuarioAutenticadoId, idMensaje);
-            conexion.send("MESSAGE_STATUS|" + idMensaje + "|ENTREGADO");
+            enviarSeguro(conexion, "MESSAGE_STATUS|" + idMensaje + "|ENTREGADO");
             WebSocket conexionRemitente = conexionesPorUsuario.get(mensaje.remitenteId());
             if (conexionRemitente != null && conexionRemitente.isOpen()) {
-                conexionRemitente.send("MESSAGE_STATUS|" + idMensaje + "|ENTREGADO");
+                enviarSeguro(conexionRemitente, "MESSAGE_STATUS|" + idMensaje + "|ENTREGADO");
             }
         }
     }
@@ -636,13 +655,13 @@ public class ServidorMensajeria extends WebSocketServer {
         List<MensajeDTO> mensajes = servicio.historial(usuarioId, otroUsuarioId);
         int idConv = mensajes.isEmpty() ? 0 : mensajes.getFirst().idConversacion();
         if (mensajes.isEmpty()) {
-            conexion.send("HISTORY_EMPTY|" + otroUsuarioId);
+            enviarSeguro(conexion, "HISTORY_EMPTY|" + otroUsuarioId);
             return;
         }
 
-        conexion.send("HISTORY_START|" + idConv + "|" + otroUsuarioId);
+        enviarSeguro(conexion, "HISTORY_START|" + idConv + "|" + otroUsuarioId);
         for (MensajeDTO m : mensajes) {
-            conexion.send(
+            enviarSeguro(conexion,
                     "HISTORY_ITEM|"
                             + m.idMensaje() + "|"
                             + m.remitenteId() + "|"
@@ -651,7 +670,7 @@ public class ServidorMensajeria extends WebSocketServer {
                             + m.fechaHora() + "|"
                             + m.estadoEnvio());
         }
-        conexion.send("HISTORY_END|" + idConv + "|" + otroUsuarioId);
+        enviarSeguro(conexion, "HISTORY_END|" + idConv + "|" + otroUsuarioId);
     }
 
     private void vincularSesionActiva(WebSocket conexion, UsuarioDTO datos) throws SQLException {
@@ -669,9 +688,10 @@ public class ServidorMensajeria extends WebSocketServer {
         WebSocket conexionPrevia = conexionesPorUsuario.put(idUsuario, conexion);
         if (conexionPrevia != null && conexionPrevia != conexion) {
             usuariosPorConexion.remove(conexionPrevia);
+            tokensPorConexion.remove(conexionPrevia);
             fallosAuthPorConexion.remove(conexionPrevia);
             if (conexionPrevia.isOpen()) {
-                conexionPrevia.close(1000, "Sesión iniciada en otra conexión.");
+                conexionPrevia.close(4001, "Sesión iniciada en otra conexión.");
             }
         }
         usuariosPorConexion.put(conexion, idUsuario);
@@ -686,12 +706,12 @@ public class ServidorMensajeria extends WebSocketServer {
             WebSocket conexion,
             UsuarioDTO datos,
             String tokenSesion) throws SQLException {
-        conexion.send(
+        enviarSeguro(conexion,
                 "LOGIN_OK|"
                         + datos.idUsuario() + "|"
                         + codificar(datos.nombreUsuario()) + "|"
                         + tokenSesion);
-        conexion.send(construirTramaUsuarios());
+        enviarSeguro(conexion, construirTramaUsuarios());
         difundirEstadoUsuario(datos.idUsuario(), datos.nombreUsuario(), "Conectado", conexion);
         for (UsuarioDTO contacto : servicio.listarUsuarios()) {
             if (contacto.idUsuario() != datos.idUsuario()) {
@@ -719,7 +739,7 @@ public class ServidorMensajeria extends WebSocketServer {
         String trama = "USER_STATUS|" + idUsuario + "|" + codificar(nombreUsuario) + "|" + estado;
         for (WebSocket destinatario : usuariosPorConexion.keySet()) {
             if (destinatario != excluir && destinatario.isOpen()) {
-                destinatario.send(trama);
+                enviarSeguro(destinatario, trama);
             }
         }
     }
@@ -757,7 +777,7 @@ public class ServidorMensajeria extends WebSocketServer {
             WebSocket conexion,
             MensajeDTO mensaje,
             String clientTempId) {
-        conexion.send(
+        enviarSeguro(conexion,
                 "SENT|"
                         + mensaje.idMensaje() + "|"
                         + mensaje.estadoEnvio() + "|"
@@ -877,9 +897,18 @@ public class ServidorMensajeria extends WebSocketServer {
                 .encodeToString(texto.getBytes(StandardCharsets.UTF_8));
     }
 
+    private void enviarSeguro(WebSocket conexion, String trama) {
+        try {
+            conexion.send(trama);
+        } catch (org.java_websocket.exceptions.WebsocketNotConnectedException e) {
+            // El mensaje ya persistido se recuperará al sincronizar o reintentar.
+            System.err.println("Conexión cerrada antes de enviar una respuesta WebSocket.");
+        }
+    }
+
     private void enviarError(WebSocket conexion, String codigo, String mensaje) {
         if (conexion != null && conexion.isOpen()) {
-            conexion.send("ERROR|" + codigo + "|" + codificar(mensaje));
+            enviarSeguro(conexion, "ERROR|" + codigo + "|" + codificar(mensaje));
         }
     }
 }

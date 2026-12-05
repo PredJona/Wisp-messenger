@@ -198,6 +198,8 @@ public final class ServidorWispApp {
                     puertoWsReal,
                     config.exigirAutenticacion());
             servidorHttp.iniciar();
+            servidorWs.configurarOrigen(
+                    "http://" + config.host() + ":" + servidorHttp.obtenerPuertoEscucha());
             return new InstanciaWisp(config.host(), servidorWs, servidorHttp);
         } catch (IOException | RuntimeException e) {
             servidorWs.detenerServidor();

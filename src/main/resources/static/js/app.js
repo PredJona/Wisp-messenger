@@ -87,6 +87,13 @@ let observadoresInstalados = false;
 const oyentesEstado = new Set();
 const confirmaciones = new Map();
 
+function limpiarConfirmaciones() {
+    for (const timer of confirmaciones.values()) {
+        clearTimeout(timer);
+    }
+    confirmaciones.clear();
+}
+
 function esperarConfirmacion(mensaje) {
     clearTimeout(confirmaciones.get(mensaje.clientTempId));
     confirmaciones.set(mensaje.clientTempId, setTimeout(() => {
@@ -272,13 +279,11 @@ function manejarTramaServidor(datosCrudos) {
             const cambioCuenta =
                 usuarioActual !== null && usuarioActual.id !== trama.idUsuario;
             if (cambioCuenta) {
-                for (const timer of confirmaciones.values()) {
-                    clearTimeout(timer);
-                }
-                confirmaciones.clear();
+                limpiarConfirmaciones();
                 limpiarTodosLosMensajes();
                 limpiarNotificaciones();
                 globalThis.sessionStorage?.removeItem("wisp.pending");
+                globalThis.sessionStorage?.removeItem("wisp.activeContactId");
                 destinatarioActual = null;
                 conversacionActiva = null;
                 cargandoHistorial = false;
@@ -320,6 +325,7 @@ function manejarTramaServidor(datosCrudos) {
         }
 
         case "LOGOUT_OK": {
+            limpiarConfirmaciones();
             autenticado = false;
             sesionSocketLista = false;
             limpiarTodosLosMensajes();
@@ -332,6 +338,8 @@ function manejarTramaServidor(datosCrudos) {
             tokenSesion = "";
             loginPendiente = null;
             eliminarTokenAlmacenado();
+            globalThis.sessionStorage?.removeItem("wisp.pending");
+            globalThis.sessionStorage?.removeItem("wisp.activeContactId");
             notificarCambioEstado();
             break;
         }
@@ -465,6 +473,7 @@ function manejarTramaServidor(datosCrudos) {
             cargandoHistorial = false;
 
             if (trama.codigo === "SESSION_EXPIRED") {
+                limpiarConfirmaciones();
                 tokenSesion = "";
                 eliminarTokenAlmacenado();
 
@@ -478,6 +487,10 @@ function manejarTramaServidor(datosCrudos) {
                     break;
                 }
 
+                if (usuarioActual === null) {
+                    globalThis.sessionStorage?.removeItem("wisp.pending");
+                    globalThis.sessionStorage?.removeItem("wisp.activeContactId");
+                }
                 autenticado = false;
                 sesionSocketLista = false;
             }
@@ -525,10 +538,18 @@ function asegurarObservadoresConexion() {
             ultimoIntentoDiagnostico = "Error de transporte en WebSocket.";
             notificarCambioEstado();
         },
-        alCerrar: ({ manual }) => {
+        alCerrar: ({ manual, reemplazada }) => {
             cargandoHistorial = false;
             sesionSocketLista = false;
             estadoRed = "Desconectado";
+
+            if (reemplazada) {
+                limpiarConfirmaciones();
+                autenticado = false;
+                tokenSesion = "";
+                eliminarTokenAlmacenado();
+                ultimoError = "Tu cuenta se abrió en otra pestaña. Inicia sesión para volver aquí.";
+            }
 
             if (manual) {
                 ultimoIntentoDiagnostico = "Conexion cerrada manualmente.";
@@ -817,9 +838,9 @@ export function limpiarUltimoError() {
  * Envia LOGOUT si aplica, cierra el socket y limpia las credenciales de sesion.
  */
 export function cerrarSesionRed() {
-    for (const timer of confirmaciones.values()) clearTimeout(timer);
-    confirmaciones.clear();
+    limpiarConfirmaciones();
     globalThis.sessionStorage?.removeItem("wisp.pending");
+    globalThis.sessionStorage?.removeItem("wisp.activeContactId");
     if (obtenerEstadoConexion() === "Conectado") {
         enviarAlServidor(construirLogout());
     }
@@ -852,9 +873,9 @@ export function cerrarSesionRed() {
  * Restaura por completo el estado en memoria de la aplicacion y sus almacenes.
  */
 export function reiniciarEstadoAplicacion() {
-    for (const timer of confirmaciones.values()) clearTimeout(timer);
-    confirmaciones.clear();
+    limpiarConfirmaciones();
     globalThis.sessionStorage?.removeItem("wisp.pending");
+    globalThis.sessionStorage?.removeItem("wisp.activeContactId");
     desconectarServidor();
     reiniciarIntentos();
     restablecerUsuariosPorDefecto();

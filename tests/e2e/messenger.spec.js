@@ -145,7 +145,75 @@ test("la entrega exige ACK del destinatario y el reintento con el mismo ID no du
         expect(resent[1]).toBe(String(id));
         expect(wisp.query("SELECT id_mensaje FROM mensajes WHERE contenido = ?", text)).toHaveLength(1);
         expect(b.frames.filter(value => value.startsWith(`MESSAGE|${id}|`))).toHaveLength(1);
+        const token = a.frames.find(value => value.startsWith("LOGIN_OK|")).split("|")[3];
+        await wisp.stop();
+        await wisp.restart();
+        const reanudado = await connectProtocol(wisp.wsUrl);
+        try {
+            reanudado.send(`RESUME|${token}`);
+            await reanudado.wait("LOGIN_OK|");
+            reanudado.send(frame);
+            expect((await reanudado.wait("SENT|")).split("|")[1]).toBe(String(id));
+            expect(wisp.query("SELECT id_mensaje FROM mensajes WHERE contenido = ?", text)).toHaveLength(1);
+        } finally { await reanudado.close(); }
     } finally { await a.close(); await b.close(); }
+});
+
+test("pantallas reales, sesión reemplazada, reconexión manual y cierre de sesión", async ({ browser, wisp }) => {
+    const ca = await browser.newContext();
+    const cb = await browser.newContext();
+    const a = await ca.newPage();
+    const b = await cb.newPage();
+    const errors = [];
+    a.on("pageerror", error => errors.push(error.message));
+    b.on("pageerror", error => errors.push(error.message));
+    try {
+        await login(a, wisp, "Adriana", 2);
+        await a.locator("#open-contact-info-btn").click();
+        await expect(a.locator("#info-contact-name")).toHaveText("Angela");
+        await a.locator("#back-to-chat-btn").click();
+        await a.locator('[data-nav="profile"]').click();
+        await expect(a.locator("#profile-name")).toHaveText("Adriana");
+        await a.locator('[data-nav="settings"]').click();
+        await expect(a.locator("#diag-network-state")).toHaveText("Conectado");
+        await a.locator("#settings-save-ws-btn").click();
+        await a.locator('[data-nav="notices"]').click();
+        await a.locator("#mark-all-read-btn").click();
+        await expect(a.locator("#unread-badge")).toBeHidden();
+        await a.locator('[data-nav="chats"]').click();
+        await a.evaluate(async () => (await import("/js/connection.js")).desconectarServidor());
+        await expect(a.locator("#chat-network-banner")).toBeVisible();
+        await a.locator("#reconnect-manual-btn").click();
+        await expect(a.locator("#message-input")).toBeEnabled();
+        await login(b, wisp, "Adriana", 2);
+        await expect(a.locator("#login-screen")).toBeVisible();
+        await expect(a.locator("#login-error")).toContainText("otra pestaña");
+        const token = await b.evaluate(() => sessionStorage.getItem("wisp.sessionToken"));
+        await b.locator("#logout-open-btn").click();
+        await b.locator("#cancel-logout-btn").click();
+        await expect(b.locator("#logout-dialog")).toBeHidden();
+        await b.locator("#logout-open-btn").click();
+        await b.locator("#confirm-logout-btn").click();
+        await expect(b.locator("#login-screen")).toBeVisible();
+        const anon = await connectProtocol(wisp.wsUrl);
+        try {
+            anon.send(`RESUME|${token}`);
+            await anon.wait("ERROR|SESSION_EXPIRED|");
+        } finally { await anon.close(); }
+        expect(errors).toEqual([]);
+    } finally { await ca.close(); await cb.close(); }
+});
+
+test("una tercera cuenta no accede a conversaciones ajenas ni falsifica remitentes", async ({ wisp }) => {
+    const c = await connectProtocol(wisp.wsUrl, "PersonaC");
+    try {
+        c.send("HISTORY|1");
+        await c.wait("HISTORY_EMPTY|1");
+        expect(c.frames.filter(frame => frame.startsWith("HISTORY_ITEM|"))).toEqual([]);
+        c.send(`SEND|2|${b64("suplantado")}|forged|1`);
+        await c.wait("ERROR|INVALID_MESSAGE|");
+        expect(wisp.query("SELECT id_mensaje FROM mensajes WHERE contenido = ?", "suplantado")).toHaveLength(0);
+    } finally { await c.close(); }
 });
 
 test("rechaza usuarios inexistentes y tramas inválidas sin escribir mensajes", async ({ page, wisp }) => {

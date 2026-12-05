@@ -70,18 +70,18 @@ function coincideSelectorSimple(elemento, selector) {
         resto = resto.slice(coincidenciaEtiqueta[0].length);
     }
 
-    const regexAtributo = /\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]/g;
+    const regexAtributo = /^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]/;
     let attrMatch;
     while ((attrMatch = regexAtributo.exec(resto)) !== null) {
-        const [, clave, valorEsperado] = attrMatch;
+        const [completo, clave, valorEsperado] = attrMatch;
         if (!elemento.hasAttribute(clave)) {
             return false;
         }
         if (valorEsperado !== undefined && elemento.getAttribute(clave) !== valorEsperado) {
             return false;
         }
+        resto = resto.slice(completo.length);
     }
-    resto = resto.replace(regexAtributo, "");
 
     if (resto.startsWith(".")) {
         const clasesRequeridas = resto.split(".").filter(Boolean);
@@ -263,47 +263,149 @@ function parsearAtributos(fragmento, elemento) {
     }
 }
 
-function crearDocumentoDesdeIndexHtml() {
-    const rutaHtml = resolve("src/main/resources/static/index.html");
-    const html = readFileSync(rutaHtml, "utf-8")
-        .replace(/<!--[\s\S]*?-->/g, "")
-        .replace(/<!DOCTYPE[^>]*>/gi, "");
+function agregarTextoNormalizado(contenedor, fragmento) {
+    const limpio = String(fragmento).trim().split(/\s+/).join(" ");
+    if (limpio.length > 0) {
+        contenedor.appendChild(new NodoTextoPrueba(limpio));
+    }
+}
 
+function encontrarCierreEtiqueta(html, desde) {
+    let comilla = null;
+    for (let i = desde; i < html.length; i += 1) {
+        const ch = html[i];
+        if (comilla !== null) {
+            if (ch === comilla) {
+                comilla = null;
+            }
+        } else if (ch === '"' || ch === "'") {
+            comilla = ch;
+        } else if (ch === ">") {
+            return i;
+        }
+    }
+    return -1;
+}
+
+function esLetraAscii(ch) {
+    return Boolean(ch) && ((ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z"));
+}
+
+function esCaracterNombreEtiqueta(ch) {
+    return (
+        esLetraAscii(ch) ||
+        (Boolean(ch) && ((ch >= "0" && ch <= "9") || ch === "-"))
+    );
+}
+
+function parsearHtmlEnDocumentoPrueba(html) {
     const doc = new DocumentoPrueba();
     const pila = [doc.raiz];
-    const tokenizador = /<\/?([a-zA-Z0-9-]+)([^>]*)>|([^<]+)/g;
+    let cursor = 0;
 
-    let token;
-    while ((token = tokenizador.exec(html)) !== null) {
-        const [completo, etiquetaCruda, atributosCrudos, textoLibre] = token;
-        if (textoLibre !== undefined) {
-            if (textoLibre.trim().length > 0) {
-                const nodoTexto = new NodoTextoPrueba(
-                    textoLibre.replace(/\s+/g, " ").trim()
-                );
-                pila[pila.length - 1].appendChild(nodoTexto);
+    while (cursor < html.length) {
+        const posMenor = html.indexOf("<", cursor);
+        if (posMenor === -1) {
+            agregarTextoNormalizado(pila[pila.length - 1], html.slice(cursor));
+            break;
+        }
+        if (posMenor > cursor) {
+            agregarTextoNormalizado(
+                pila[pila.length - 1],
+                html.slice(cursor, posMenor)
+            );
+            cursor = posMenor;
+        }
+
+        if (html.startsWith("<!--", cursor)) {
+            const finComentario = html.indexOf("-->", cursor + 4);
+            if (finComentario === -1) {
+                break;
             }
+            cursor = finComentario + 3;
             continue;
         }
 
-        const etiqueta = etiquetaCruda.toLowerCase();
-        if (completo.startsWith("</")) {
-            if (pila.length > 1) {
+        if (html.startsWith("<!", cursor) || html.startsWith("<?", cursor)) {
+            const finDeclaracion = encontrarCierreEtiqueta(html, cursor + 2);
+            if (finDeclaracion === -1) {
+                break;
+            }
+            cursor = finDeclaracion + 1;
+            continue;
+        }
+
+        if (html.startsWith("</", cursor)) {
+            const finCierre = html.indexOf(">", cursor + 2);
+            if (finCierre === -1) {
+                break;
+            }
+            const nombreCierre = html
+                .slice(cursor + 2, finCierre)
+                .trim()
+                .toLowerCase();
+            if (/^[a-z0-9-]+$/.test(nombreCierre) && pila.length > 1) {
                 pila.pop();
             }
+            cursor = finCierre + 1;
             continue;
         }
 
+        if (!esLetraAscii(html[cursor + 1])) {
+            agregarTextoNormalizado(pila[pila.length - 1], "<");
+            cursor += 1;
+            continue;
+        }
+
+        let finNombre = cursor + 2;
+        while (
+            finNombre < html.length &&
+            esCaracterNombreEtiqueta(html[finNombre])
+        ) {
+            finNombre += 1;
+        }
+
+        const delimitador = html[finNombre];
+        if (
+            delimitador !== undefined &&
+            delimitador !== ">" &&
+            delimitador !== "/" &&
+            !/\s/.test(delimitador)
+        ) {
+            agregarTextoNormalizado(
+                pila[pila.length - 1],
+                html.slice(cursor, finNombre)
+            );
+            cursor = finNombre;
+            continue;
+        }
+
+        const finApertura = encontrarCierreEtiqueta(html, finNombre);
+        if (finApertura === -1) {
+            break;
+        }
+
+        const etiqueta = html.slice(cursor + 1, finNombre).toLowerCase();
+        const atributosCrudos = html.slice(finNombre, finApertura);
         const elemento = doc.createElement(etiqueta);
         parsearAtributos(atributosCrudos, elemento);
         pila[pila.length - 1].appendChild(elemento);
 
-        if (!ETIQUETAS_VACIAS.has(etiqueta) && !atributosCrudos.trim().endsWith("/")) {
+        if (
+            !ETIQUETAS_VACIAS.has(etiqueta) &&
+            !atributosCrudos.trim().endsWith("/")
+        ) {
             pila.push(elemento);
         }
+        cursor = finApertura + 1;
     }
 
     return doc;
+}
+
+function crearDocumentoDesdeIndexHtml() {
+    const rutaHtml = resolve("src/main/resources/static/index.html");
+    return parsearHtmlEnDocumentoPrueba(readFileSync(rutaHtml, "utf-8"));
 }
 
 function crearSnapshotBase(sobreescrituras = {}) {
@@ -434,7 +536,9 @@ describe("Artefactos estáticos (HTML, CSS y SVG fieles a Figma)", () => {
         );
         expect(html).toContain('id="wisp-app-root"');
         expect(html).toContain('src="/js/main.js"');
-        expect(html.replaceAll("<br>", " ")).toContain("Las buenas conversaciones empiezan aquí.");
+        expect(html).toContain(
+            '<h1 class="brand-title">Las buenas<br>conversaciones<br>empiezan aquí.</h1>'
+        );
         expect(html).toContain("Tu gente, más cerca.");
         expect(html).not.toContain('type="file"');
 
@@ -442,6 +546,27 @@ describe("Artefactos estáticos (HTML, CSS y SVG fieles a Figma)", () => {
         expect(doc.getElementById("message-list").getAttribute("role")).toBe("log");
         expect(doc.getElementById("message-input").getAttribute("maxlength")).toBe("1000");
         expect(doc.getElementById("logout-dialog").getAttribute("role")).toBe("dialog");
+    });
+
+    it("descarta comentarios HTML anidados, truncados o intercalados sin reensamblar etiquetas", () => {
+        const docIntercalado = parsearHtmlEnDocumentoPrueba(
+            '<!DOCTYPE html><!-- cabecera --><scr<!-- comentario -->ipt>evil()</script><p id="seguro" data-nota="a > b">Texto limpio</p>'
+        );
+        expect(docIntercalado.querySelectorAll("script")).toHaveLength(0);
+        expect(docIntercalado.getElementById("seguro").textContent).toBe("Texto limpio");
+        expect(docIntercalado.getElementById("seguro").getAttribute("data-nota")).toBe("a > b");
+
+        const docAnidado = parsearHtmlEnDocumentoPrueba(
+            '<div id="caja"><!-- comentario <!-- anidado --><span class="ok">Visible</span></div>'
+        );
+        expect(docAnidado.getElementById("caja").textContent).toBe("Visible");
+        expect(docAnidado.querySelector("span.ok").textContent).toBe("Visible");
+
+        const docTruncado = parsearHtmlEnDocumentoPrueba(
+            '<section id="raiz"><p>Antes</p><!-- comentario abierto <script>evil()</script><p>Despues</p>'
+        );
+        expect(docTruncado.querySelectorAll("script")).toHaveLength(0);
+        expect(docTruncado.getElementById("raiz").textContent).toBe("Antes");
     });
 });
 

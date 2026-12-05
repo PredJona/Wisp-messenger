@@ -108,15 +108,16 @@ export function conectarServidor() {
             observadores.alError?.(error);
         };
 
-        conexion.onclose = () => {
+        conexion.onclose = evento => {
             if (conexion !== socketActual) return;
-            const fueManual = cierreManual;
+            const reemplazada = evento?.code === 4001;
+            const fueManual = cierreManual || reemplazada;
             estadoConexion = "Desconectado";
 
             conexion = null;
 
             console.log("Conexion cerrada.");
-            observadores.alCerrar?.({ manual: fueManual });
+            observadores.alCerrar?.({ manual: fueManual, reemplazada });
 
             if (!fueManual) {
                 programarReconexion();

@@ -132,6 +132,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test two independent browsers with Java and temporary SQLite
         run: npm run test:e2e
+      - name: Verify documented local entry points
+        run: python scripts/ci/check-startup.py
       - name: Reject skipped or empty browser suites
         run: python scripts/ci/metrics.py e2e
       - name: Archive browser reports

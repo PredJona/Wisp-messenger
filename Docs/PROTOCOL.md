@@ -1,6 +1,6 @@
 # Protocolo de Aplicación WISP Messenger (`WISP/1.1`)
 
-WISP Messenger utiliza un protocolo textual sobre **WebSocket** restringido a bucle local (`ws://127.0.0.1:8080` por defecto, anunciado dinámicamente por `GET http://127.0.0.1:8000/api/config`) con registro e inicio de sesión autenticados, confirmación explícita de entrega (`ACK_DELIVERED`), persistencia de sesiones en SQLite (`RESUME`) e idempotencia extremo a extremo (`client_temp_id`).
+WISP Messenger utiliza un protocolo textual sobre **WebSocket** restringido a bucle local (`ws://127.0.0.1:8080` por defecto, anunciado dinámicamente por `GET http://127.0.0.1:8000/api/config`) con registro e inicio de sesión autenticados, confirmación explícita de entrega (`ACK_DELIVERED`), persistencia de sesiones en SQLite (`RESUME`) e idempotencia extremo a extremo (`clientTempId`, persistido en `solicitudes_envio`).
 
 ---
 
@@ -18,7 +18,7 @@ WISP Messenger utiliza un protocolo textual sobre **WebSocket** restringido a bu
 
 | Comando | Formato en el cable | Descripción |
 |---|---|---|
-| `REGISTER` | `REGISTER\|<b64(nombre)>\|<b64(clave)>` | Registra un usuario nuevo (`1..50` chars, clave `>= 8` chars con hash PBKDF2-HMAC-SHA256), crea sesión en SQLite y responde `LOGIN_OK` + `USERS_LIST`. |
+| `REGISTER` | `REGISTER\|<b64(nombre)>\|<b64(clave)>` | Registra un usuario nuevo (nombre `[A-Za-z][A-Za-z0-9_]{2,49}`, clave de `12..128` caracteres con hash PBKDF2-HMAC-SHA256), crea sesión en SQLite y responde `LOGIN_OK` + `USERS_LIST`. |
 | `LOGIN` | `LOGIN\|<b64(identificador)>\|<b64(clave)>` | Autentica un usuario existente por ID o nombre y clave (máx. 5 fallos antes de `RATE_LIMIT`). |
 | `RESUME` | `RESUME\|<sessionToken>` | Recupera una sesión activa validando el hash SHA-256 del token en la tabla `sesiones` de SQLite (soportando reinicios del servidor Java). |
 | `LOGOUT` | `LOGOUT` | Revoca inmediatamente el token en SQLite (`SesionDAO.eliminar`), desvincula el socket y difunde `USER_STATUS\|...\|Desconectado`. |
@@ -51,6 +51,8 @@ WISP Messenger utiliza un protocolo textual sobre **WebSocket** restringido a bu
 
 ## 4. Reconexión Progresiva, Idempotencia y Timeout de Confirmación
 
-1. **Timeout de confirmación (`15 s`)**: todo `SEND` inicia un temporizador local de 15 segundos; si no llega `SENT` con el mismo `clientTempId`, el mensaje pasa a `Error` permitiendo reintento seguro sin duplicar filas en SQLite (`UNIQUE(remitente_id, client_temp_id)`).
+1. **Timeout de confirmación (`15 s`)**: todo `SEND` inicia un temporizador local de 15 segundos; si no llega `SENT` con el mismo `clientTempId`, el mensaje pasa a `Error` permitiendo reintento seguro sin duplicar filas en SQLite (`PRIMARY KEY(remitente_id, solicitud_id)` en `solicitudes_envio`).
 2. **Espera progresiva de reconexión**: ante cortes involuntarios, `reconnection.js` / `connection.js` aplican backoff exponencial acotado (`3 s`, `6 s`, `12 s`, `24 s`, tope `30 s`, hasta 5 intentos automáticos + reconexión manual ilimitada) e ignoran eventos tardíos de sockets reemplazados.
 3. **Recuperación tras corte o reinicio del servidor**: al reabrir el socket, el cliente espera `LOGIN_OK` de `RESUME|<sessionToken>` antes de reenviar pendientes de la misma cuenta y sincronizar `HISTORY|<destinatarioId>`, fusionando `SENT` tardíos con `HISTORY_ITEM` sin degradar `Entregado`.
+4. **Reemplazo por otra ventana:** solo hay un socket activo por cuenta. El servidor cierra el anterior con código `4001`; ese cliente elimina su token local y vuelve al formulario sin reconectar automáticamente. El nuevo login en el mismo socket revoca el token previamente asociado.
+5. **Revocación:** además de validar los comandos entrantes, el servidor verifica la sesión del destinatario antes de enviar `MESSAGE`. Una sesión revocada recibe `SESSION_EXPIRED` y el mensaje permanece persistido para una futura sesión válida.

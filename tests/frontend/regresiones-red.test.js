@@ -33,6 +33,15 @@ it("no ofrece contactos ficticios antes de recibir el catálogo del servidor", (
     expect(app.obtenerSnapshotRed().contactos).toEqual([]);
 });
 
+it("una sesión reemplazada por otra pestaña no entra en un bucle de reconexión", () => {
+    iniciar();
+    sockets[0].onclose({ code: 4001 });
+    vi.advanceTimersByTime(60000);
+    expect(sockets).toHaveLength(1);
+    expect(app.obtenerSnapshotRed().autenticado).toBe(false);
+    expect(app.obtenerSnapshotRed().ultimoError).toContain("otra pestaña");
+});
+
 it("una sesión expirada no filtra mensajes ni reintenta pendientes de otra cuenta", () => {
     iniciar();
     app.enviarMensajeRed("Privado de A");
@@ -125,4 +134,35 @@ it("ignora eventos tardíos del socket reemplazado", async () => {
     expect(connection.enviarAlServidor("USERS")).toBe(true);
     expect(sockets[1].send).toHaveBeenLastCalledWith("USERS");
     expect(vi.getTimerCount()).toBe(0);
+});
+
+it("purga pendientes y contacto activo en sessionStorage ante LOGOUT_OK o SESSION_EXPIRED tras recarga", () => {
+    const mapa = new Map([
+        ["wisp.sessionToken", "tok-expirado"],
+        ["wisp.pending", JSON.stringify([{ remitenteId: 1, destinatarioId: 2, contenido: "Secreto", conversacionId: 100002, clientTempId: "t1" }])],
+        ["wisp.activeContactId", "2"]
+    ]);
+    vi.stubGlobal("sessionStorage", {
+        getItem: k => (mapa.has(k) ? mapa.get(k) : null),
+        setItem: (k, v) => mapa.set(k, String(v)),
+        removeItem: k => mapa.delete(k)
+    });
+
+    app.inicializarConexionServidor("ws://localhost:8081");
+    sockets[0].abrir();
+    recibir("CONNECTED|AUTH_REQUIRED");
+    recibir(`ERROR|SESSION_EXPIRED|${b64("Expirada")}`);
+    expect(mapa.has("wisp.sessionToken")).toBe(false);
+    expect(mapa.has("wisp.pending")).toBe(false);
+    expect(mapa.has("wisp.activeContactId")).toBe(false);
+
+    mapa.set("wisp.activeContactId", "2");
+    recibir(`LOGIN_OK|1|${b64("Adriana")}|tok-a`);
+    recibir(`USERS_LIST|1,${b64("Adriana")},Conectado;2,${b64("Angela")},Conectado`);
+    app.abrirConversacionRed(2);
+    app.enviarMensajeRed("Pendiente antes de logout");
+    expect(mapa.has("wisp.pending")).toBe(true);
+    recibir("LOGOUT_OK");
+    expect(mapa.has("wisp.pending")).toBe(false);
+    expect(mapa.has("wisp.activeContactId")).toBe(false);
 });

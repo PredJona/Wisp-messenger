@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
@@ -34,7 +35,24 @@ public final class DatabaseInitializer {
                     sentencia.execute(sql);
                 }
             }
+            migrarColumnasUsuarios(sentencia);
             sentencia.execute("PRAGMA journal_mode = WAL");
+        }
+    }
+
+    private static void migrarColumnasUsuarios(Statement sentencia) throws SQLException {
+        boolean tienePasswordHash = false;
+        try (ResultSet columnas = sentencia.executeQuery("PRAGMA table_info(usuarios)")) {
+            while (columnas.next()) {
+                if ("password_hash".equalsIgnoreCase(columnas.getString("name"))) {
+                    tienePasswordHash = true;
+                    break;
+                }
+            }
+        }
+        if (!tienePasswordHash) {
+            sentencia.execute(
+                    "ALTER TABLE usuarios ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''");
         }
     }
 

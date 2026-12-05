@@ -188,4 +188,30 @@ class RepositorioIntegracionTest {
         assertThrows(IllegalArgumentException.class,
                 () -> mensajeDAO.actualizarEstado(m1.idMensaje(), "DESCONOCIDO"));
     }
+
+    @Test
+    void databaseInitializerMigraEsquemaAnteriorSinPerderDatos() throws SQLException {
+        Path bdLegada = directorioTemporal.resolve("wisp-legacy.db");
+        System.setProperty("wisp.db.path", bdLegada.toString());
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             Statement sentencia = conexion.createStatement()) {
+            sentencia.execute("CREATE TABLE usuarios ("
+                    + "id_usuario INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "nombre_usuario TEXT NOT NULL COLLATE NOCASE UNIQUE, "
+                    + "fecha_registro TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), "
+                    + "ultimo_acceso TEXT)");
+            sentencia.execute("INSERT INTO usuarios(nombre_usuario) VALUES ('Legado')");
+        }
+
+        DatabaseInitializer.inicializar();
+
+        UsuarioDTO legado = usuarioDAO.buscarPorNombre("legado").orElseThrow();
+        assertEquals("Legado", legado.nombreUsuario());
+        assertFalse(usuarioDAO.tieneClaveConfigurada(legado.idUsuario()));
+
+        char[] secretoNuevo = generarSecretoDinamico();
+        UsuarioDTO nuevo = usuarioDAO.crearConClave("Actualizado", secretoNuevo);
+        assertTrue(usuarioDAO.tieneClaveConfigurada(nuevo.idUsuario()));
+        assertTrue(usuarioDAO.verificarCredenciales(nuevo.idUsuario(), secretoNuevo));
+    }
 }
