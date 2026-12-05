@@ -1,4 +1,3 @@
-
 /*
  * Wisp Messenger
  * Modulo: Gestion de notificaciones
@@ -6,23 +5,13 @@
  * Administra las notificaciones que recibe el usuario.
  */
 
-// Lista temporal de notificaciones.
 let notificaciones = [];
-
-// Identificador automatico.
 let siguienteId = 1;
-
 
 /*
  * Agrega una nueva notificacion.
- *
- * Recibe:
- * tipo: categoria de la notificacion.
- * mensaje: texto que se mostrara.
  */
 export function agregarNotificacion(tipo, mensaje) {
-
-    // Evita notificaciones vacias.
     if (!mensaje || mensaje.trim() === "") {
         return null;
     }
@@ -40,7 +29,6 @@ export function agregarNotificacion(tipo, mensaje) {
     return nuevaNotificacion;
 }
 
-
 /*
  * Devuelve todas las notificaciones.
  */
@@ -48,27 +36,18 @@ export function obtenerNotificaciones() {
     return [...notificaciones];
 }
 
-
 /*
  * Devuelve solamente las notificaciones no leidas.
  */
 export function obtenerNoLeidas() {
-
-    return notificaciones.filter(
-        notificacion => !notificacion.leida
-    );
-
+    return notificaciones.filter(notificacion => !notificacion.leida);
 }
-
 
 /*
  * Marca una notificacion como leida.
  */
 export function marcarComoLeida(id) {
-
-    const notificacion = notificaciones.find(
-        elemento => elemento.id === id
-    );
+    const notificacion = notificaciones.find(elemento => elemento.id === id);
 
     if (notificacion === undefined) {
         return false;
@@ -79,12 +58,26 @@ export function marcarComoLeida(id) {
     return true;
 }
 
+/*
+ * Marca todas las notificaciones pendientes como leidas y devuelve cuantas cambiaron.
+ */
+export function marcarTodasComoLeidas() {
+    let marcadas = 0;
+
+    for (const notificacion of notificaciones) {
+        if (!notificacion.leida) {
+            notificacion.leida = true;
+            marcadas++;
+        }
+    }
+
+    return marcadas;
+}
 
 /*
  * Elimina una notificacion especifica.
  */
 export function eliminarNotificacion(id) {
-
     const cantidadAnterior = notificaciones.length;
 
     notificaciones = notificaciones.filter(
@@ -94,12 +87,10 @@ export function eliminarNotificacion(id) {
     return notificaciones.length < cantidadAnterior;
 }
 
-
 /*
  * Elimina todas las notificaciones.
  */
 export function limpiarNotificaciones() {
-
     notificaciones = [];
-
+    siguienteId = 1;
 }

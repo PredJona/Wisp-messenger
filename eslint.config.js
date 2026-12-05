@@ -9,7 +9,12 @@ export default [
                 console: "readonly",
                 setTimeout: "readonly",
                 clearTimeout: "readonly",
-                WebSocket: "readonly"
+                WebSocket: "readonly",
+                document: "readonly",
+                window: "readonly",
+                fetch: "readonly",
+                URL: "readonly",
+                sessionStorage: "readonly"
             }
         }
     }

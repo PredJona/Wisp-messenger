@@ -2,7 +2,7 @@ package com.wisp.aplicacion;
 
 import com.wisp.modelo.Mensaje;
 import com.wisp.modelo.Usuario;
-import com.wisp.servicio.SistemaMensajeria;
+import com.wisp.demo.SistemaMensajeria;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;

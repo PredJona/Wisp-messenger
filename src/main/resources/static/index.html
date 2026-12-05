@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WISP Messenger</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div id="wisp-app-root" class="wisp-root">
+        <section id="login-screen" class="login-screen" aria-label="Acceso a WISP Messenger">
+            <aside class="brand-panel">
+                <div class="brand-header">
+                    <img src="/assets/logo-brand.svg" alt="Logo de WISP Messenger" class="brand-logo" width="64" height="64">
+                    <span class="brand-eyebrow">WISP MESSENGER</span>
+                </div>
+
+                <div class="brand-hero">
+                    <h1 class="brand-title">Las buenas<br>conversaciones<br>empiezan aquí.</h1>
+                    <p class="brand-lead">Tu gente, un poco más cerca.<br>Un espacio para conectar de verdad.</p>
+
+                    <div class="brand-preview-card" aria-hidden="true">
+                        <div class="preview-bubble incoming">
+                            <span>¡Hola! Qué gusto verte.</span>
+                        </div>
+                        <div class="preview-bubble outgoing">
+                            <span>Siempre cerca.</span>
+                            <small>14:32</small>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="brand-footer">01 / TU ESPACIO CONECTADO</footer>
+            </aside>
+
+            <main class="login-panel">
+                <div class="login-card">
+                    <div class="login-top-row">
+                        <div class="login-brand-mini">
+                            <img src="/assets/logo-login.svg" alt="WISP Messenger" width="48" height="48">
+                            <span>WISP Messenger</span>
+                        </div>
+                    </div>
+
+                    <h2 class="login-heading">Conecta con tu gente.</h2>
+                    <p class="login-subtitle">Accede a tu cuenta de WISP.</p>
+
+                    <div id="login-error" class="alert-box error" role="alert" hidden></div>
+
+                    <form id="login-form" class="login-form" novalidate>
+                        <div class="field-group">
+                            <label for="login-user" class="field-label">Usuario</label>
+                            <input
+                                id="login-user"
+                                class="text-input"
+                                type="text"
+                                name="usuario"
+                                placeholder="Nombre de usuario"
+                                autocomplete="username"
+                                required
+                            >
+                        </div>
+
+                        <div id="login-password-group" class="field-group">
+                            <label for="login-password" class="field-label">Clave de acceso</label>
+                            <input
+                                id="login-password"
+                                class="text-input"
+                                type="password"
+                                name="clave"
+                                placeholder="Ingresa tu clave"
+                                autocomplete="current-password"
+                            >
+                        </div>
+
+                        <button id="login-submit" type="submit" class="btn btn-primary btn-block">Conectar</button>
+                        <button id="register-submit" type="button" class="btn btn-secondary btn-block">Crear cuenta</button>
+                        <p class="mode-hint">Nuevo usuario: 3–50 letras, números o guion bajo. Contraseña: 12–128 caracteres.</p>
+                    </form>
+
+                    <div class="advanced-section">
+                        <button id="toggle-advanced-btn" type="button" class="btn-link">Configuración avanzada ›</button>
+                        <div id="login-advanced" class="advanced-box" hidden>
+                            <label for="ws-url-input" class="field-label">Servidor WebSocket</label>
+                            <div class="inline-field-row">
+                                <input
+                                    id="ws-url-input"
+                                    class="text-input"
+                                    type="text"
+                                    placeholder="ws://127.0.0.1:8080"
+                                >
+                                <button id="save-ws-btn" type="button" class="btn btn-secondary">Guardar conexión</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="login-mode-hint" class="mode-hint">Cuenta local protegida con contraseña.</p>
+                    <div id="login-connection-pill" class="status-pill" data-tone="offline">
+                        <span class="status-dot"></span>
+                        <span id="login-connection-text">Servidor sin conectar</span>
+                    </div>
+                </div>
+            </main>
+        </section>
+
+        <section id="app-screen" class="app-screen" data-mobile-view="list" hidden>
+            <aside id="sidebar" class="sidebar" aria-label="Barra lateral de conversaciones">
+                <header class="sidebar-header">
+                    <div class="sidebar-brand">
+                        <img src="/assets/logo-chat.svg" alt="WISP Messenger" width="42" height="42">
+                        <span class="sidebar-brand-title">WISP Messenger</span>
+                    </div>
+
+                    <div class="user-summary-card">
+                        <div id="current-user-avatar" class="avatar">U</div>
+                        <div class="user-summary-meta">
+                            <strong id="current-user-name">Hola, Usuario</strong>
+                            <div id="sidebar-status-pill" class="status-pill" data-tone="online">
+                                <span class="status-dot"></span>
+                                <span id="sidebar-status-text">Conectado</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-controls">
+                        <input
+                            id="contact-search"
+                            class="text-input search-input"
+                            type="search"
+                            placeholder="Buscar conversación o persona…"
+                            aria-label="Buscar contactos"
+                        >
+                        <button id="new-chat-btn" type="button" class="btn btn-secondary btn-block">Nueva conversación</button>
+                    </div>
+                </header>
+
+                <div id="contact-list" class="contact-list" role="list" aria-label="Lista de contactos"></div>
+
+                <nav class="sidebar-nav" aria-label="Secciones de la aplicación">
+                    <button type="button" class="nav-btn is-active" data-nav="chats">Chats</button>
+                    <button type="button" class="nav-btn" data-nav="notices">
+                        <span>Avisos</span>
+                        <span id="unread-badge" class="unread-badge" hidden>0</span>
+                    </button>
+                    <button type="button" class="nav-btn" data-nav="profile">Perfil</button>
+                    <button type="button" class="nav-btn" data-nav="settings">Ajustes</button>
+                    <button id="logout-open-btn" type="button" class="nav-btn nav-btn-logout">Salir</button>
+                </nav>
+            </aside>
+
+            <main id="main-panel" class="main-panel">
+                <div id="app-error-banner" class="banner banner-error" role="alert" hidden>
+                    <span id="app-error-text"></span>
+                    <button id="dismiss-error-btn" type="button" class="btn-inline">Cerrar</button>
+                </div>
+
+                <section id="empty-view" class="subview empty-view">
+                    <div class="empty-state-card">
+                        <span class="section-eyebrow">06 / INICIO</span>
+                        <h2>Tu gente, más cerca.</h2>
+                        <p>Selecciona un contacto de la lista lateral o explora el directorio para iniciar una conversación.</p>
+                        <button id="empty-new-chat-btn" type="button" class="btn btn-primary">Nueva conversación</button>
+                    </div>
+                </section>
+
+                <section id="new-chat-view" class="subview content-subview" hidden>
+                    <header class="subview-header">
+                        <button type="button" class="icon-btn mobile-only-back" data-subview-back aria-label="Volver">‹</button>
+                        <div>
+                            <span class="section-eyebrow">07 / DIRECTORIO</span>
+                            <h2>Nueva conversación</h2>
+                        </div>
+                    </header>
+                    <div class="subview-body">
+                        <input
+                            id="directory-search"
+                            class="text-input"
+                            type="search"
+                            placeholder="Buscar persona por nombre o ID…"
+                            aria-label="Buscar en el directorio"
+                        >
+                        <div id="directory-results" class="directory-results" role="list"></div>
+                    </div>
+                </section>
+
+                <section id="chat-view" class="subview chat-view" hidden>
+                    <header id="chat-header" class="chat-header">
+                        <button id="mobile-back-btn" type="button" class="icon-btn mobile-back-btn" aria-label="Volver a conversaciones">‹</button>
+
+                        <button id="open-contact-info-btn" type="button" class="chat-contact-trigger">
+                            <span id="chat-contact-avatar" class="avatar">C</span>
+                            <span class="chat-contact-meta">
+                                <strong id="chat-contact-name">Contacto</strong>
+                                <span id="chat-contact-subtitle" class="chat-subtitle">Conversación directa</span>
+                            </span>
+                        </button>
+
+                        <div id="chat-contact-pill" class="status-pill" data-tone="online">
+                            <span class="status-dot"></span>
+                            <span id="chat-contact-pill-text">Conectado</span>
+                        </div>
+                    </header>
+
+                    <div id="chat-network-banner" class="banner banner-warning" role="status" hidden>
+                        <span id="chat-network-banner-text">Reconectando al servidor · 1 de 5</span>
+                        <button id="reconnect-manual-btn" type="button" class="btn-inline">Reintentar</button>
+                    </div>
+
+                    <div id="recipient-offline-banner" class="banner banner-muted" role="status" hidden>
+                        <span>Este contacto está desconectado. Recibirá tus mensajes cuando vuelva a conectarse.</span>
+                    </div>
+
+                    <div id="message-list" class="message-list" role="log" aria-live="polite"></div>
+
+                    <form id="composer-form" class="composer-form">
+                        <input
+                            id="message-input"
+                            class="text-input composer-input"
+                            type="text"
+                            maxlength="1000"
+                            placeholder="Escribe un mensaje…"
+                            aria-label="Escribe un mensaje"
+                            autocomplete="off"
+                        >
+                        <button id="send-btn" type="submit" class="btn btn-primary">Enviar</button>
+                    </form>
+                </section>
+
+                <section id="contact-info-view" class="subview content-subview" hidden>
+                    <header class="subview-header">
+                        <div>
+                            <span class="section-eyebrow">12 / CONTACTO</span>
+                            <h2>Información del contacto</h2>
+                        </div>
+                    </header>
+                    <div class="subview-body centered-card">
+                        <div id="info-contact-avatar" class="avatar avatar-lg">C</div>
+                        <h3 id="info-contact-name">Contacto</h3>
+                        <p id="info-contact-id" class="muted-text">ID #0</p>
+                        <div id="info-contact-status" class="status-pill" data-tone="offline">
+                            <span class="status-dot"></span>
+                            <span id="info-contact-status-text">Desconectado</span>
+                        </div>
+                        <button id="back-to-chat-btn" type="button" class="btn btn-secondary">Volver al chat</button>
+                    </div>
+                </section>
+
+                <section id="notices-view" class="subview content-subview" hidden>
+                    <header class="subview-header subview-header-between">
+                        <div class="subview-title-group">
+                            <button type="button" class="icon-btn mobile-only-back" data-subview-back aria-label="Volver">‹</button>
+                            <div>
+                                <span class="section-eyebrow">08 / AVISOS</span>
+                                <h2>Notificaciones</h2>
+                            </div>
+                        </div>
+                        <button id="mark-all-read-btn" type="button" class="btn btn-secondary">Marcar todas como leídas</button>
+                    </header>
+                    <div id="notices-list" class="notices-list" role="list"></div>
+                </section>
+
+                <section id="profile-view" class="subview content-subview" hidden>
+                    <header class="subview-header">
+                        <button type="button" class="icon-btn mobile-only-back" data-subview-back aria-label="Volver">‹</button>
+                        <div>
+                            <span class="section-eyebrow">09 / PERFIL</span>
+                            <h2>Tu cuenta en WISP</h2>
+                        </div>
+                    </header>
+                    <div class="subview-body centered-card">
+                        <div id="profile-avatar" class="avatar avatar-lg">U</div>
+                        <h3 id="profile-name">Usuario</h3>
+                        <p id="profile-id" class="muted-text">ID #0</p>
+                        <p id="profile-status" class="muted-text">Conectado</p>
+                    </div>
+                </section>
+
+                <section id="settings-view" class="subview content-subview" hidden>
+                    <header class="subview-header">
+                        <button type="button" class="icon-btn mobile-only-back" data-subview-back aria-label="Volver">‹</button>
+                        <div>
+                            <span class="section-eyebrow">10-11 / AJUSTES Y DIAGNÓSTICO</span>
+                            <h2>Conexión y estado del sistema</h2>
+                        </div>
+                    </header>
+                    <div class="subview-body settings-stack">
+                        <div class="settings-card">
+                            <label for="settings-ws-input" class="field-label">Dirección del servidor WebSocket</label>
+                            <div class="inline-field-row">
+                                <input
+                                    id="settings-ws-input"
+                                    class="text-input"
+                                    type="text"
+                                    placeholder="ws://127.0.0.1:8080"
+                                >
+                                <button id="settings-save-ws-btn" type="button" class="btn btn-primary">Guardar conexión</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-card diagnostics-grid">
+                            <div class="diag-row">
+                                <span class="muted-text">Estado de red</span>
+                                <strong id="diag-network-state">Servidor sin conectar</strong>
+                            </div>
+                            <div class="diag-row">
+                                <span class="muted-text">Intentos de reconexión</span>
+                                <strong id="diag-reconnect-count">0 / 5</strong>
+                            </div>
+                            <div class="diag-row">
+                                <span class="muted-text">Modo de autenticación</span>
+                                <strong id="diag-auth-mode">Abierto</strong>
+                            </div>
+                            <div class="diag-row">
+                                <span class="muted-text">Último diagnóstico</span>
+                                <span id="diag-last-event">Sin eventos registrados</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </section>
+
+        <div id="logout-dialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title" hidden>
+            <div class="dialog-card">
+                <h2 id="logout-dialog-title">¿Salir de WISP Messenger?</h2>
+                <p class="muted-text">Se cerrará tu sesión actual en este navegador.</p>
+                <div class="dialog-actions">
+                    <button id="cancel-logout-btn" type="button" class="btn btn-secondary">Cancelar</button>
+                    <button id="confirm-logout-btn" type="button" class="btn btn-danger">Cerrar sesión</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/main.js"></script>
+</body>
+</html>

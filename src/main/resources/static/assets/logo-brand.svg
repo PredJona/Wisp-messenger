@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="WISP / Logo original" clip-path="url(#clip0_0_10)">
+<path id="Vector" d="M44 0H20C8.9543 0 0 8.9543 0 20V44C0 55.0457 8.9543 64 20 64H44C55.0457 64 64 55.0457 64 44V20C64 8.9543 55.0457 0 44 0Z" fill="#174C38"/>
+<g id="Group">
+<path id="Vector_2" d="M34 36C31 39 27 40 22 39L13 44L15 34C12 31 11 28 11 24C11 15 19 9 29 9C38 9 45 14 47 21" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_3" d="M51 43L53 52L44 48C34 50 25 44 25 36C25 28 32 22 41 22C50 22 56 28 56 36C56 39 54 41 51 43Z" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_10">
+<rect width="64" height="64" fill="white"/>
+</clipPath>
+</defs>
+</svg>

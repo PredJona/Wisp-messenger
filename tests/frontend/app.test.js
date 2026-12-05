@@ -5,6 +5,12 @@ let app;
 beforeEach(async () => {
     vi.resetModules();
     app = await import("../../src/main/resources/static/js/app.js");
+    const { sincronizarUsuarios } = await import("../../src/main/resources/static/js/users.js");
+    sincronizarUsuarios([
+        { id: 1, nombre: "Adriana", estado: "Conectado" },
+        { id: 2, nombre: "Angela", estado: "Conectado" },
+        { id: 3, nombre: "Ernesto", estado: "Desconectado" }
+    ]);
 });
 afterEach(() => vi.unstubAllGlobals());
 

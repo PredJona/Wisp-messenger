@@ -89,10 +89,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-dependency-path: pom.xml
+      - name: Cache Trivy databases
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-${{ runner.os }}-${{ matrix.ecosystem }}-${{ github.run_id }}
+          restore-keys: |
+            trivy-${{ runner.os }}-${{ matrix.ecosystem }}-
       - name: Resolve Maven dependencies including tests
         if: matrix.ecosystem == 'maven'
         run: |
-          mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+          python3 scripts/ci/retry-infrastructure.py mvn -B -ntp -U org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
             -DincludeTestScope=true -DoutputFormat=json "-DoutputDirectory=$RUNNER_TEMP"
           jq -e '[.components[] | select(.purl | startswith("pkg:maven/"))] | length > 0' "$RUNNER_TEMP/bom.json" > /dev/null
       - name: Read the complete npm lockfile
@@ -110,7 +119,7 @@ jobs:
             npm) scan=(fs --include-dev-deps npm-manifests) ;;
             *) exit 2 ;;
           esac
-          "$RUNNER_TEMP/trivy" "${scan[@]}" --scanners vuln --format json --list-all-pkgs \
+          python3 "$GITHUB_WORKSPACE/scripts/ci/retry-infrastructure.py" "$RUNNER_TEMP/trivy" "${scan[@]}" --scanners vuln --format json --list-all-pkgs \
             --severity HIGH,CRITICAL --output findings.json --timeout 12m
           jq -e '[.Results[].Packages[]?] | length > 0' findings.json > /dev/null
           jq -r '.Results[].Vulnerabilities[]? | [.VulnerabilityID,.Severity,.PkgName,.InstalledVersion] | @tsv' findings.json

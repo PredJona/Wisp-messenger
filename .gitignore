@@ -1,10 +1,26 @@
 # Maven
 /target/
+/.wisp-classpath.txt
 
-# Node / Frontend
+# SQLite / Runtime Data
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Node / Frontend / E2E
 /node_modules/
 /coverage/
 /reports/
+/playwright-report/
+/test-results/
 
 # Environment
 .env
@@ -17,7 +33,7 @@
 out/
 
 # VS Code
-.vscode/
+/.vscode/
 
 # OS
 .DS_Store

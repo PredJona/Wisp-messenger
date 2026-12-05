@@ -24,6 +24,9 @@ def count_tests(paths):
 
 
 def main(suite):
+    if suite == "e2e":
+        count_tests([Path("reports/e2e-junit.xml")])
+        return
     if suite == "java":
         count_tests(Path("target/surefire-reports").glob("TEST-*.xml"))
         root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
@@ -37,7 +40,7 @@ def main(suite):
         line = summary["total"]["lines"]
         covered, missed = int(line["covered"]), int(line["total"]) - int(line["covered"])
     else:
-        raise SystemExit("Elige java o frontend.")
+        raise SystemExit("Elige java, frontend o e2e.")
     if min(covered, missed) < 0 or covered + missed == 0:
         raise SystemExit("El informe debe incluir líneas instrumentadas.")
     report("lines", f"{100 * covered / (covered + missed):.2f}%")
