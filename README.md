@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 - **Transporte (`com.wisp.red`)**: `ServidorHttpEstatico` sirve la aplicación web (`/`, `/api/config`, `/api/health`) y `ServidorMensajeria` gestiona conexiones WebSocket simultáneas aisladas, validando `Origin` y sesiones activas por trama.
-- **Servicio de negocio (`com.wisp.servicio.SistemaMensajeria`)**: coordina registro, credenciales, sesiones independientes, autorización de entrega (`ACK_DELIVERED`) e historial persistente; mantiene compatibilidad con el coordinador académico en memoria (`com.wisp.demo.SistemaMensajeriaEnMemoria`).
+- **Servicio de negocio (`com.wisp.servicio.SistemaMensajeria`)**: coordina registro, credenciales, sesiones independientes, autorización de entrega (`ACK_DELIVERED`) e historial persistente; mantiene compatibilidad con el coordinador académico en memoria (`com.wisp.demo.SistemaMensajeria`).
 - **Dominio POO (`com.wisp.modelo`)**: `Usuario`, `Conversacion`, `Mensaje`, `MensajeArchivo`, `MensajeSistema` y `ArchivoAdjunto`.
 - **Persistencia (`com.wisp.repositorio`)**: `ConexionBD`, `DatabaseInitializer`, `SeguridadCredenciales`, `UsuarioDAO`, `SesionDAO`, `ConversacionDAO`, `MensajeDAO` y DTOs inmutables (`record`).
 - **Cliente web (`src/main/resources/static`)**: `protocol.js`, `connection.js`, `reconnection.js`, `users.js`, `messages.js`, `notifications.js`, `app.js`, `main.js` y `ui/{dom.js, view.js}` con renderizado seguro del DOM (cero `innerHTML` dinámico).
