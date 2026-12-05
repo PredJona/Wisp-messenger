@@ -6,6 +6,8 @@
 /package*.json @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /eslint.config.* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /vitest.config.* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/playwright.config.* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/tests/e2e/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /.gitleaks* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /.trivy* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /trivy* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
@@ -18,5 +20,8 @@ Dockerfile* @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @a
 **/auth/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 **/security/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /src/main/java/com/wisp/red/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/src/main/java/com/wisp/repositorio/ @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/src/main/java/com/wisp/aplicacion/ServidorWispApp.java @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
+/src/main/resources/schema.sql @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /src/main/resources/static/js/app.js @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw
 /src/main/resources/static/js/connection.js @PredJona @TheOneAbove01 @2007angelarodriguez @raccoonwithalaptop @arlecchinw

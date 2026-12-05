@@ -8,9 +8,10 @@
 |---|---|
 | Java 21 | Maven carga el POM y compila. `verify` ejecuta JUnit, genera JaCoCo y aplica sus umbrales, Checkstyle y SpotBugs. Se verifican los informes. |
 | JavaScript | Node 24 instala el lockfile con `npm ci`. Pasan la sintaxis de los módulos, ESLint, los casos de Vitest y los mínimos de cobertura. Se verifican los informes. |
+| E2E real | Playwright ejecuta Chromium en Windows y Linux contra Java real y SQLite temporal, con dos contextos independientes. |
 | Workflow quality | El workflow reutilizable `quality.yml` valida las definiciones de Actions con actionlint. |
 | Security | El workflow reutilizable `security.yml` comprueba código, secretos y dependencias. Consulta la [política de seguridad](SECURITY.md). |
-| WISP Quality Gate | Espera a los cuatro trabajos, genera un resumen y devuelve éxito únicamente si recibe los cuatro resultados `success`. |
+| WISP Quality Gate | Espera a los cinco trabajos (incluida la matriz E2E), genera un resumen y devuelve éxito únicamente si todos devuelven `success`. |
 
 En un PR, Actions valida el resultado de la fusión de prueba con la base. El gate emplea los resultados de su misma ejecución. Si un workflow completo no se inicia, por ejemplo por un conflicto de fusión, el check requerido queda pendiente. Actualiza la rama y espera un run del nuevo SHA. Un run cancelado o un informe de pruebas vacío no acredita el cambio.
 
@@ -32,6 +33,8 @@ El resumen del gate indica resultados de compilación, análisis, pruebas aproba
 | Gate pendiente tras un push | Comprueba el SHA, el estado de los jobs, aprobación de runs desde forks, conflictos con la base y la vigencia del ruleset. |
 
 ## Mantener la línea base
+
+Las cifras siguientes son la medición histórica previa al MVP, no el resultado de la integración actual. Consulta los reportes de cada ejecución y [MVP-STATUS](../MVP-STATUS.md) para la evidencia reciente. La suite E2E requiere JDK, Maven y Chromium; `npm run test:e2e` prepara su servidor y su base temporal. Los reportes `e2e-reports-ubuntu-24.04` y `e2e-reports-windows-latest` se conservan durante siete días.
 
 | Métrica global | Medición inicial | Mínimo obligatorio |
 |---|---:|---:|

@@ -24,6 +24,8 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci/install-scanner.sh actionlint
+      - name: Test SARIF severity policy
+        run: python3 -m unittest discover -s tests/ci -v
       - id: check
         run: |
           "$RUNNER_TEMP/actionlint"

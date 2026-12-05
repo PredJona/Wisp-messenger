@@ -1,10 +1,3 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Campos declarados en esqueletos académicos pendientes de implementación.
-     Retirar cada excepción al usar su campo. -->
 <FindBugsFilter>
-    <Match>
-        <Bug pattern="URF_UNREAD_FIELD"/>
-        <Class name="com.wisp.red.ServidorMensajeria"/>
-        <Field name="~(direccionServidor|puerto)"/>
-    </Match>
 </FindBugsFilter>

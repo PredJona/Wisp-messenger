@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Cada importación posterior al reinicio obtiene listas e identificadores nuevos.
-beforeEach(() => vi.resetModules());
+beforeEach(async () => {
+    vi.resetModules();
+    const { sincronizarUsuarios } = await import("../../src/main/resources/static/js/users.js");
+    sincronizarUsuarios([
+        { id: 1, nombre: "Adriana", estado: "Conectado" },
+        { id: 2, nombre: "Angela", estado: "Conectado" },
+        { id: 3, nombre: "Ernesto", estado: "Desconectado" }
+    ]);
+});
 
 describe("usuarios", () => {
     it("consulta los usuarios de prueba y busca por identificador numérico", async () => {

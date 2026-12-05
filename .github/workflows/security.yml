@@ -1,7 +1,18 @@
 name: WISP security
 
 on:
+  workflow_dispatch:
+    inputs:
+      audit_ref:
+        description: Commit opcional para reproducir el análisis CodeQL y conservar su SARIF
+        required: false
+        type: string
   workflow_call:
+    inputs:
+      audit_ref:
+        required: false
+        type: string
+        default: ''
     outputs:
       verified:
         description: Todos los controles de seguridad se ejecutaron con éxito
@@ -25,6 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.audit_ref || github.sha }}
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
@@ -37,6 +49,14 @@ jobs:
           upload-database: false
       - name: Apply CodeQL severity policy
         run: python3 scripts/ci/check-codeql.py "$RUNNER_TEMP/codeql-results"
+      - name: Archive CodeQL diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-${{ matrix.language }}
+          path: ${{ runner.temp }}/codeql-results/*.sarif
+          if-no-files-found: error
+          retention-days: 7
 
   secrets:
     name: Gitleaks
@@ -89,10 +109,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-dependency-path: pom.xml
+      - name: Cache Trivy databases
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-${{ runner.os }}-${{ matrix.ecosystem }}-${{ github.run_id }}
+          restore-keys: |
+            trivy-${{ runner.os }}-${{ matrix.ecosystem }}-
       - name: Resolve Maven dependencies including tests
         if: matrix.ecosystem == 'maven'
         run: |
-          mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+          python3 scripts/ci/retry-infrastructure.py mvn -B -ntp -U org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
             -DincludeTestScope=true -DoutputFormat=json "-DoutputDirectory=$RUNNER_TEMP"
           jq -e '[.components[] | select(.purl | startswith("pkg:maven/"))] | length > 0' "$RUNNER_TEMP/bom.json" > /dev/null
       - name: Read the complete npm lockfile
@@ -110,7 +139,7 @@ jobs:
             npm) scan=(fs --include-dev-deps npm-manifests) ;;
             *) exit 2 ;;
           esac
-          "$RUNNER_TEMP/trivy" "${scan[@]}" --scanners vuln --format json --list-all-pkgs \
+          python3 "$GITHUB_WORKSPACE/scripts/ci/retry-infrastructure.py" "$RUNNER_TEMP/trivy" "${scan[@]}" --scanners vuln --format json --list-all-pkgs \
             --severity HIGH,CRITICAL --output findings.json --timeout 12m
           jq -e '[.Results[].Packages[]?] | length > 0' findings.json > /dev/null
           jq -r '.Results[].Vulnerabilities[]? | [.VulnerabilityID,.Severity,.PkgName,.InstalledVersion] | @tsv' findings.json
