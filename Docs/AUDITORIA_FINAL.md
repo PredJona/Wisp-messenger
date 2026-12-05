@@ -96,7 +96,7 @@ Ejecutadas localmente sobre `feature/mvp-integration` el `2026-12-04`:
 
 ## 7. Problemas pendientes
 
-- Las suites locales pasan. La integración queda condicionada al Quality Gate del nuevo commit en GitHub, incluyendo Linux, CodeQL y Trivy; el run histórico `47451715609` permanece fallido y no se presenta como aprobado.
+- Sin bloqueos conocidos en el código verificado: el commit `301073f` aprobó todos los controles del [run 47468888643](https://github.com/PredJona/Wisp-messenger/actions/runs/47468888643), incluidos CodeQL Java/JS, Trivy, Gitleaks, Actionlint y las suites E2E/arranque en Ubuntu y Windows. El run histórico `47451715609` permanece fallido; su corrección se acredita con esta nueva ejecución. Cada commit posterior requiere su propio Quality Gate antes de integrarse.
 
 ---
 
@@ -108,7 +108,7 @@ Ejecutadas localmente sobre `feature/mvp-integration` el `2026-12-04`:
 
 ## 9. Correcciones del cierre definitivo
 
-- **CodeQL JS:** el run `47451715609`, job `145454902529`, informa `js/incomplete-multi-character-sanitization`. El parser de `tests/frontend/ui.test.js` eliminaba comentarios y atributos con reemplazos que podían recombinar fragmentos. Ahora consume tokens por posición sin reconstruir HTML; las regresiones incluyen comentarios anidados, truncados e intercalados. La alerta original no publicó SARIF ni code scanning; se incorpora archivo de SARIF y diagnóstico de regla, severidad, archivo y línea sin bajar el umbral de 7.0. La confirmación del arreglo corresponde al análisis remoto del nuevo commit.
+- **CodeQL JS:** el run `47451715609`, job `145454902529`, informa `js/incomplete-multi-character-sanitization`. El parser de `tests/frontend/ui.test.js` eliminaba comentarios y atributos con reemplazos que podían recombinar fragmentos. Ahora consume tokens por posición sin reconstruir HTML; las regresiones incluyen comentarios anidados, truncados e intercalados. El run original no publicó SARIF ni code scanning. La reproducción del commit `798f7d7` en el run [47468892925](https://github.com/PredJona/Wisp-messenger/actions/runs/47468892925) recuperó el SARIF: **`tests/frontend/ui.test.js:268`, severidad 7.8, un hallazgo**. La eliminación de comentarios con `.replace(/<!--[\s\S]*?-->/g, "")` podía recombinar fragmentos. El SARIF del commit corregido `301073f`, run [47468888643](https://github.com/PredJona/Wisp-messenger/actions/runs/47468888643), registra **cero hallazgos bloqueantes en JavaScript**. Se conserva el umbral de 7.0 y se archivan los informes completos. La ejecución diagnóstica del código antiguo falla deliberadamente y no representa el estado del código corregido.
 - **Cambio de sesión:** cierre WebSocket `4001` al abrir otra sesión de la misma cuenta. El cliente vuelve al formulario sin iniciar un bucle de reconexiones. Logout y cambio de cuenta limpian temporizadores y almacenamiento asociados.
 - **Revocación y carreras de cierre:** revalidación de la sesión del destinatario antes de `MESSAGE`; envío tolerante a sockets cerrados para que perder `SENT` no interrumpa una entrega ya persistida. El arranque interrumpido detiene los sockets antes de restaurar el indicador de interrupción.
 - **SQLite anterior:** migración aditiva de `usuarios.password_hash`. Preserva cuentas antiguas, pero una cuenta sin hash no obtiene una contraseña inventada ni puede autenticarse; debe usarse una cuenta nueva. No hay recuperación de contraseñas en este MVP.

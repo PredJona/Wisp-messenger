@@ -40,7 +40,7 @@ flowchart LR
 
 1. **JDK 21 LTS** configurado en `JAVA_HOME` y `java` disponible en `PATH`.
 2. **Apache Maven 3.9+** (`mvn`) disponible en `PATH`.
-3. **Node.js 24 LTS** (o `>= 24`) con `npm` (requerido para las suites de pruebas JavaScript/Playwright y el lanzador auxiliar `npm start`).
+3. **Node.js 24 LTS** (también compatible con `26.x`) con `npm` (requerido para las suites de pruebas JavaScript/Playwright y el lanzador auxiliar `npm start`).
 
 ---
 

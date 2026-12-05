@@ -20,4 +20,8 @@ Consulta el detalle completo de hallazgos, causas raíz y decisiones arquitectó
 
 El run histórico `47451715609` falló por una alerta CodeQL JS de sanitización incompleta. El parser de pruebas ahora recorre los tokens sin eliminar y recombinar texto. Las dos pruebas de `python -m unittest discover -s tests/ci -v` comprueban que la política SARIF bloquea severidad 7.8 y muestra regla, archivo y línea; no sustituyen al escáner CodeQL.
 
-La integración exige un nuevo **WISP Quality Gate** aprobado para el commit corregido, incluyendo CodeQL, Gitleaks, Trivy y E2E en Ubuntu y Windows. Los workflows conservan los SARIF como artefactos incluso cuando la política bloquea. Estado remoto pendiente de la nueva ejecución; resultados locales no equivalen a CI aprobado.
+El commit corregido **`301073f`** aprobó el **WISP Quality Gate** en el run [47468888643](https://github.com/PredJona/Wisp-messenger/actions/runs/47468888643): Java, JavaScript, E2E y arranque en Ubuntu/Windows, Actionlint, CodeQL Java/JS, Gitleaks y Trivy Maven/npm. Los SARIF se conservan como artefactos; el de JavaScript contiene cero hallazgos bloqueantes.
+
+La reproducción del código antiguo `798f7d7` en el run diagnóstico [47468892925](https://github.com/PredJona/Wisp-messenger/actions/runs/47468892925) confirma un hallazgo 7.8 en `tests/frontend/ui.test.js:268`. Su fallo es evidencia de la regresión original, no del código corregido. Los commits posteriores se integran únicamente tras aprobar su propio Quality Gate.
+
+Los comandos `mvn compile exec:java`, `npm start`, `start-wisp.bat` (Windows) y `sh ./start-wisp.sh` (Ubuntu) arrancaron con HTTP 8000, WS 8080 y SQLite aislado durante la comprobación de entrada. La aplicación conserva `data/wisp.db` como ruta predeterminada de uso normal.
